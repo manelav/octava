@@ -19,3 +19,5 @@ resumen: Mínimos de seguridad de cada cambio y qué comprueba la CI
 ## Qué vigila la CI
 
 Claves en el historial, dependencias con fallos conocidos, patrones inseguros en el código y saltos entre capas.
+
+Semgrep no se desactiva. Si un hallazgo no es un riesgo real y no se puede arreglar, se admite un `nosemgrep: <regla>` en esa línea, nunca en todo el archivo, con un comentario que diga por qué.
