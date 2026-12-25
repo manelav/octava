@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+__pycache__/
+.venv/
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+.andamio/tmp/
+.claude/settings.local.json
+.claude/worktrees/
+vault/.obsidian/workspace*.json
+.DS_Store

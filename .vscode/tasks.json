@@ -1,0 +1,7 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Octava: jugar", "type": "shell", "command": "npm --prefix web run dev -- --open", "isBackground": true, "problemMatcher": [] },
+    { "label": "Octava: comprobar todo", "type": "shell", "command": "node .andamio/comprobar.mjs ci", "problemMatcher": [], "group": { "kind": "test", "isDefault": true } }
+  ]
+}

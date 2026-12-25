@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "nombre": "Octava",
+  "nivel": "completo",
+  "equipo": {
+    "personas": 1
+  },
+  "ramas": {
+    "protegidas": [
+      "main"
+    ]
+  },
+  "gestor": {
+    "tipo": "github",
+    "proyecto": ""
+  },
+  "codigo": [
+    "web/src"
+  ],
+  "arquitectura": {
+    "alias": {},
+    "raices": [
+      ""
+    ],
+    "capas": [
+      {
+        "nombre": "dominio",
+        "ruta": "web/src/dominio",
+        "puede_usar": [],
+        "paquetes_prohibidos": [
+          "react",
+          "react-dom"
+        ]
+      },
+      {
+        "nombre": "contenido",
+        "ruta": "web/src/contenido",
+        "puede_usar": [
+          "dominio"
+        ],
+        "paquetes_prohibidos": [
+          "react",
+          "react-dom"
+        ]
+      },
+      {
+        "nombre": "aplicacion",
+        "ruta": "web/src/aplicacion",
+        "puede_usar": [
+          "dominio"
+        ],
+        "paquetes_prohibidos": [
+          "react",
+          "react-dom"
+        ]
+      },
+      {
+        "nombre": "infraestructura",
+        "ruta": "web/src/infraestructura",
+        "puede_usar": [
+          "dominio",
+          "aplicacion"
+        ],
+        "paquetes_prohibidos": [
+          "react",
+          "react-dom"
+        ]
+      },
+      {
+        "nombre": "ui",
+        "ruta": "web/src/ui",
+        "puede_usar": [
+          "dominio",
+          "aplicacion",
+          "contenido"
+        ]
+      },
+      {
+        "nombre": "arranque",
+        "ruta": "web/src/main.tsx",
+        "puede_usar": [
+          "infraestructura",
+          "aplicacion",
+          "ui"
+        ]
+      }
+    ]
+  },
+  "critico": [
+    "web/src/dominio"
+  ],
+  "comprobaciones": [
+    {
+      "nombre": "lint",
+      "orden": "npm --prefix web run lint",
+      "rapido": true
+    },
+    {
+      "nombre": "tipos",
+      "orden": "npm --prefix web run tipos",
+      "rapido": true
+    },
+    {
+      "nombre": "tests",
+      "orden": "npm --prefix web test",
+      "rapido": true
+    },
+    {
+      "nombre": "compilar",
+      "orden": "npm --prefix web run build",
+      "rapido": false
+    }
+  ],
+  "skills": {}
+}

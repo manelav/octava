@@ -1,0 +1,4 @@
+# Quita la almohadilla y pon vuestros usuarios de GitHub.
+# /andamio.json   @usuario1 @usuario2 @usuario3
+# /.andamio/      @usuario1 @usuario2 @usuario3
+# /.github/       @usuario1 @usuario2 @usuario3
