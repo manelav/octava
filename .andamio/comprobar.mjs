@@ -25,7 +25,9 @@ export function comprobar(raiz, modo = 'ci') {
   for (const c of config.comprobaciones) {
     if (!c.orden) continue;
     if (modo === 'rapido' && !c.rapido) continue;
-    const r = spawnSync(c.orden, { cwd: raiz, shell: true, encoding: 'utf8', timeout: (c.segundos ?? 900) * 1000, maxBuffer: 64 * 1024 * 1024 });
+    // La orden sale de andamio.json, versionado y tan de fiar como los scripts de package.json.
+    // Hace falta el shell: en Windows, npm.cmd no se puede lanzar sin él desde Node 18.20.2.
+    const r = spawnSync(c.orden, { cwd: raiz, shell: true, encoding: 'utf8', timeout: (c.segundos ?? 900) * 1000, maxBuffer: 64 * 1024 * 1024 }); // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
     const salida = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? `\n${r.error.message}` : ''}`.trim();
     resultados.push({ nombre: c.nombre, estado: r.status === 0 ? 'bien' : 'falla', salida });
   }
