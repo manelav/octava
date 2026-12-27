@@ -128,8 +128,7 @@ export function PantallaColeccion({ progreso, t, alTirar, alPoner, alVolver }: P
                     }}
                   >
                     <Muestra a={c} />
-                    <strong>{t.cosmeticos[c.id]}</strong>
-                    <span>{pie}</span>
+                    <strong>{t.cosmeticos[c.id]}</strong> <span>{pie}</span>
                   </button>
                 </li>
               );

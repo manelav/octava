@@ -401,11 +401,11 @@ describe('minijuego', () => {
     vi.useFakeTimers();
     try {
       fireEvent.click(boton(/^Empezar$/));
-      const capturar = () => {
+      const saltarOtraVez = (i: number) => {
         const cerca = screen.getAllByRole('button').filter((b) => b.classList.contains('posible'));
-        fireEvent.click(cerca.find((b) => (b.getAttribute('aria-label') ?? '').includes('peón')) ?? cerca[0] ?? document.body);
+        fireEvent.click(cerca.find((b) => (b.getAttribute('aria-label') ?? '').includes('peón')) ?? cerca[(i * 7) % cerca.length] ?? document.body);
       };
-      for (let i = 0; i < 200; i++) capturar();
+      for (let i = 0; i < 300; i++) saltarOtraVez(i);
       const n = Number(/\d+/.exec(screen.getByRole('status').textContent)?.[0]);
       act(() => {
         vi.advanceTimersByTime(59_000);
