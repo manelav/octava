@@ -88,7 +88,8 @@ function resolverPy({ modulo, nombres }, desde, raiz, raices) {
 
 export function comprobarArquitectura(raiz, config) {
   const { capas, alias, raices } = config.arquitectura;
-  const ignorar = config.arquitectura.ignorar.map((r) => new RegExp(r));
+  // Los patrones salen de andamio.json o de PRUEBAS, nunca de un usuario.
+  const ignorar = config.arquitectura.ignorar.map((r) => new RegExp(r)); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const nombres = new Set(capas.map((c) => c.nombre));
   const errores = [];
   const avisos = [];
