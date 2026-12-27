@@ -43,6 +43,7 @@ export function Tablero({ fen, t, abajo, bloqueado, ultima, marcadas, alMover }:
   const todas = abajo === 'w' ? casillas(fen) : casillas(fen).reverse();
 
   const tocar = (c: Casilla) => {
+    if (bloqueado) return;
     if (elegida && posibles.includes(c.nombre)) {
       setElegida(null);
       alMover(elegida, c.nombre);
@@ -66,9 +67,9 @@ export function Tablero({ fen, t, abajo, bloqueado, ultima, marcadas, alMover }:
         <button
           key={c.nombre}
           type="button"
-          disabled={bloqueado}
+          aria-disabled={bloqueado}
           aria-pressed={c.nombre === elegida}
-          aria-label={`${c.nombre}, ${c.pieza ? t.pieza(c.pieza.tipo, c.pieza.color) : t.vacia}`}
+          aria-label={`${c.nombre}, ${c.pieza ? t.pieza(c.pieza.tipo, c.pieza.color) : t.vacia}${posibles.includes(c.nombre) ? `, ${t.posible}` : ''}`}
           className={clases(c)}
           onClick={() => {
             tocar(c);

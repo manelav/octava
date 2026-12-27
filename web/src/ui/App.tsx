@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import type { AlmacenProgreso, Hoy } from '../aplicacion/almacen';
+import type { Motor } from '../aplicacion/motor';
 import { MUNDOS, cargarLibres } from '../contenido/mundos';
-import { pendientes, type Mundo } from '../dominio/camino';
+import { estadoMundo, mundoActual, pendientes } from '../dominio/camino';
+import { abrirDuelo, cerrarDuelo, guardarJugada, prepararRevancha, superarRevancha } from '../dominio/duelo';
 import type { Ejercicio } from '../dominio/ejercicio';
+import { comoProblemas, type Desenlace, type Partida } from '../dominio/partida';
 import { anotar, paraHoy, problemaDelDia, siguienteLibre, type Modo } from '../dominio/practica';
 import type { Progreso } from '../dominio/progreso';
+import { JEFES, perfilInfinito } from '../dominio/rival';
 import { Cabecera } from './Cabecera';
 import { Camino } from './Camino';
+import { PantallaDuelo } from './PantallaDuelo';
 import { PantallaEjercicio } from './PantallaEjercicio';
+import { PantallaResultado } from './PantallaResultado';
 import { TEXTOS, type Idioma } from './textos';
 
 interface Tanda {
-  modo: Modo;
+  modo: Modo | 'revancha';
   /** El día en que se abrió: si se cruza la medianoche, el premio es del día que empezó. */
   dia: string;
   ejercicios: readonly Ejercicio[];
@@ -19,7 +25,9 @@ interface Tanda {
   libres: readonly Ejercicio[];
 }
 
-type Vista = { tipo: 'camino' } | { tipo: 'cargando' } | { tipo: 'aviso'; texto: string } | { tipo: 'tanda'; tanda: Tanda };
+type Fin = Exclude<Desenlace, 'sigue'>;
+
+type Vista = { tipo: 'camino' } | { tipo: 'duelo' } | { tipo: 'resultado'; partida: Partida; fin: Fin; premio: number } | { tipo: 'cargando' } | { tipo: 'aviso'; texto: string } | { tipo: 'tanda'; tanda: Tanda };
 
 const CAMINO: Vista = { tipo: 'camino' };
 
@@ -32,7 +40,14 @@ function elegir(modo: Exclude<Modo, 'mundo'>, libres: readonly Ejercicio[], p: P
   return e ? [e] : [];
 }
 
-export function App({ almacen, hoy, idioma }: { almacen: AlmacenProgreso; hoy: Hoy; idioma: Idioma }) {
+interface Props {
+  almacen: AlmacenProgreso;
+  motor: Motor;
+  hoy: Hoy;
+  idioma: Idioma;
+}
+
+export function App({ almacen, motor, hoy, idioma }: Props) {
   const t = TEXTOS[idioma];
   const [progreso, setProgreso] = useState(() => almacen.leer());
   const [vista, setVista] = useState<Vista>(CAMINO);
@@ -40,9 +55,24 @@ export function App({ almacen, hoy, idioma }: { almacen: AlmacenProgreso; hoy: H
     setVista(CAMINO);
   };
 
-  const entrenar = (m: Mundo) => {
-    const faltan = pendientes(m, progreso);
-    setVista({ tipo: 'tanda', tanda: { modo: 'mundo', dia: hoy(), ejercicios: faltan.length ? faltan : m.ejercicios, indice: 0, libres: [] } });
+  const guardar = (p: Progreso) => {
+    setProgreso(p);
+    almacen.guardar(p);
+  };
+  const tandaFija = (modo: Tanda['modo'], ejercicios: readonly Ejercicio[]) => {
+    setVista({ tipo: 'tanda', tanda: { modo, dia: hoy(), ejercicios, indice: 0, libres: [] } });
+  };
+  /** El botón grande del camino: lo siguiente que toca. */
+  const continuar = () => {
+    const m = mundoActual(MUNDOS, progreso);
+    const estado = m && estadoMundo(m, progreso);
+    if (m && estado === 'entrenando') tandaFija('mundo', pendientes(m, progreso));
+    else if (progreso.derrota && estado === 'derrota') setVista({ tipo: 'resultado', partida: progreso.derrota, fin: 'pierdes', premio: 0 });
+    else if (estado === 'revancha') tandaFija('revancha', progreso.revancha);
+    else {
+      guardar(abrirDuelo(progreso, m?.numero ?? null));
+      setVista({ tipo: 'duelo' });
+    }
   };
   const abrir = async (modo: Exclude<Modo, 'mundo'>) => {
     setVista({ tipo: 'cargando' });
@@ -65,10 +95,68 @@ export function App({ almacen, hoy, idioma }: { almacen: AlmacenProgreso; hoy: H
         progreso={progreso}
         hoy={hoy()}
         t={t}
-        alEntrenar={entrenar}
+        alContinuar={continuar}
         alAbrir={(modo) => {
           void abrir(modo);
         }}
+      />
+    );
+  }
+  const nombreRival = (p: Partida) => (p.jefe === null ? t.duelo.rivalInfinito(p.ronda) : (t.jefes[p.jefe - 1] ?? ''));
+  if (vista.tipo === 'duelo') {
+    const { partida } = progreso;
+    if (!partida) return null;
+    const { jefe } = partida;
+    return (
+      <PantallaDuelo
+        partida={partida}
+        perfil={(jefe !== null && JEFES[jefe - 1]) || perfilInfinito(partida.ronda)}
+        rival={nombreRival(partida)}
+        saludo={(jefe !== null && t.duelo.saludos[jefe - 1]) || t.duelo.tuTurno}
+        motor={motor}
+        t={t}
+        alJugar={(p) => {
+          guardar(guardarJugada(progreso, p));
+        }}
+        alAcabar={(p, fin) => {
+          const nuevo = cerrarDuelo(progreso, p, fin);
+          guardar(nuevo);
+          setVista({ tipo: 'resultado', partida: p, fin, premio: nuevo.monedas - progreso.monedas });
+        }}
+        alVolver={volver}
+      />
+    );
+  }
+  if (vista.tipo === 'resultado') {
+    const { partida, fin, premio } = vista;
+    const siguiente = mundoActual(MUNDOS, progreso);
+    const detalle =
+      partida.jefe === null
+        ? fin === 'pierdes'
+          ? t.duelo.fin(partida.ronda - 1)
+          : fin === 'ganas'
+            ? t.duelo.sube
+            : t.duelo.otraVez
+        : fin === 'ganas'
+          ? siguiente
+            ? t.duelo.abre(t.mundos[siguiente.numero - 1] ?? '')
+            : t.duelo.abreInfinito
+          : fin === 'tablas'
+            ? t.duelo.otraVez
+            : '';
+    return (
+      <PantallaResultado
+        partida={partida}
+        fin={fin}
+        rival={nombreRival(partida)}
+        detalle={detalle}
+        premio={premio}
+        motor={motor}
+        t={t}
+        alAnalizar={(errores) => {
+          if (fin === 'pierdes' && partida.jefe !== null) guardar(prepararRevancha(progreso, comoProblemas(errores, progreso.nivel)));
+        }}
+        alVolver={volver}
       />
     );
   }
@@ -87,9 +175,8 @@ export function App({ almacen, hoy, idioma }: { almacen: AlmacenProgreso; hoy: H
   const actual = tanda.ejercicios[tanda.indice];
   if (!actual) return null;
   const resolver = (e: Ejercicio, limpio: boolean): number => {
-    const nuevo = anotar(progreso, e, tanda.modo, limpio, tanda.dia);
-    setProgreso(nuevo);
-    almacen.guardar(nuevo);
+    const nuevo = tanda.modo === 'revancha' ? superarRevancha(progreso, e) : anotar(progreso, e, tanda.modo, limpio, tanda.dia);
+    guardar(nuevo);
     return nuevo.monedas - progreso.monedas;
   };
   const seguir = () => {
@@ -105,9 +192,10 @@ export function App({ almacen, hoy, idioma }: { almacen: AlmacenProgreso; hoy: H
     <PantallaEjercicio
       key={`${actual.id}-${String(tanda.indice)}`}
       ejercicio={actual}
-      titulo={(tanda.modo === 'mundo' && t.titulos[actual.tema]) || t.busca}
+      titulo={((tanda.modo === 'mundo' || tanda.modo === 'revancha') && t.titulos[actual.tema]) || t.busca}
       avance={avance}
       esUltimo={tanda.modo === 'dia' || (avance !== null && avance.indice + 1 === avance.total)}
+      seRepasa={tanda.modo !== 'revancha'}
       rotulo={rotulo}
       t={t}
       alResolver={resolver}

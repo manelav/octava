@@ -9,6 +9,8 @@ interface Props {
   titulo: string;
   avance: { indice: number; total: number } | null;
   esUltimo: boolean;
+  /** Si lo que se falla vuelve otro día. */
+  seRepasa: boolean;
   rotulo: string;
   t: Textos;
   /** Devuelve las monedas ganadas. */
@@ -17,7 +19,7 @@ interface Props {
   alVolver: () => void;
 }
 
-export function PantallaEjercicio({ ejercicio, titulo, avance, esUltimo, rotulo, t, alResolver, alSeguir, alVolver }: Props) {
+export function PantallaEjercicio({ ejercicio, titulo, avance, esUltimo, seRepasa, rotulo, t, alResolver, alSeguir, alVolver }: Props) {
   const [posicion, setPosicion] = useState(() => empezar(ejercicio));
   const [aviso, setAviso] = useState<{ tono: '' | 'mal' | 'bien'; texto: string }>({ tono: '', texto: t.toca });
   const [limpio, setLimpio] = useState(true);
@@ -63,9 +65,9 @@ export function PantallaEjercicio({ ejercicio, titulo, avance, esUltimo, rotulo,
       <div className="mando">
         <div role="status" className={`aviso ${aviso.tono}`}>
           <p>{aviso.texto}</p>
-          {resuelto && (premio > 0 || !limpio) && (
+          {resuelto && (premio > 0 || (seRepasa && !limpio)) && (
             <p className="extra">
-              {premio > 0 && <strong>{t.premio(premio)}</strong>} {!limpio && t.volvera}
+              {premio > 0 && <strong>{t.premio(premio)}</strong>} {seRepasa && !limpio && t.volvera}
             </p>
           )}
         </div>
