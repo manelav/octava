@@ -38,6 +38,16 @@ const problema = (x: unknown): x is Ejercicio => {
   }
 };
 
+const cuenta = (x: unknown): number => (entero(x) ? x : 0);
+const campos = (x: unknown): Record<string, unknown> => (objeto(x) ? x : {});
+const leerPuestos = (x: Record<string, unknown>): Progreso['puestos'] => {
+  const { tablero, fondo, piezas } = PROGRESO_VACIO.puestos;
+  return { tablero: texto(x.tablero) ? x.tablero : tablero, fondo: texto(x.fondo) ? x.fondo : fondo, piezas: texto(x.piezas) ? x.piezas : piezas };
+};
+const leerRacha = (x: Record<string, unknown>): Progreso['racha'] =>
+  fecha(x.ultimo) ? { ultimo: x.ultimo, dias: Math.max(1, cuenta(x.dias)), descansos: Math.min(2, cuenta(x.descansos)) } : PROGRESO_VACIO.racha;
+const leerCaballo = (x: Record<string, unknown>): Progreso['caballo'] => ({ dia: fecha(x.dia) ? x.dia : null, record: cuenta(x.record) });
+
 export const almacenLocal: AlmacenProgreso = {
   leer(): Progreso {
     try {
@@ -56,6 +66,12 @@ export const almacenLocal: AlmacenProgreso = {
         jugadas: entero(d.jugadas) ? d.jugadas : 0,
         seguidas: entero(d.seguidas) ? d.seguidas : 0,
         record: entero(d.record) ? d.record : 0,
+        cosmeticos: [...new Set(lista(d.cosmeticos, texto))],
+        puestos: leerPuestos(campos(d.puestos)),
+        sinRaro: cuenta(d.sinRaro),
+        sinLegendario: cuenta(d.sinLegendario),
+        racha: leerRacha(campos(d.racha)),
+        caballo: leerCaballo(campos(d.caballo)),
       };
     } catch {
       return PROGRESO_VACIO;

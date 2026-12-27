@@ -2,7 +2,7 @@
 
 Learn chess from pawn to queen. Climb eight worlds, train with puzzles and beat a boss at the end of each one. Standard chess rules, no online games, no real money.
 
-**Status:** in progress. Playable today: eight worlds with puzzles and a boss each, analysis of your mistakes, rematches built from them, an endless mode, a daily puzzle and practice at your level. Openings and cosmetics come next.
+**Status:** in progress. Playable today: eight worlds with puzzles and a boss each, analysis of your mistakes, rematches built from them, an endless mode, a daily puzzle, practice at your level, a knight minigame, and boards, backgrounds and pieces to collect with coins you earn by playing. An openings trainer comes next.
 
 ## Run it
 

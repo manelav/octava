@@ -1,6 +1,7 @@
 import { estadoMundo, mundoActual, pendientes, type Mundo } from '../dominio/camino';
 import { paraHoy } from '../dominio/practica';
 import type { Progreso } from '../dominio/progreso';
+import { rachaVisible } from '../dominio/racha';
 import { Pieza } from './Pieza';
 import type { Textos } from './textos';
 
@@ -10,7 +11,7 @@ interface Props {
   hoy: string;
   t: Textos;
   alContinuar: () => void;
-  alAbrir: (modo: 'dia' | 'libre' | 'repaso') => void;
+  alAbrir: (que: 'dia' | 'libre' | 'repaso' | 'caballo' | 'coleccion') => void;
 }
 
 export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props) {
@@ -35,6 +36,7 @@ export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props
     { modo: 'dia', titulo: t.dia, detalle: diaHecho ? t.diaHecho : t.diaPendiente, cerrado: diaHecho },
     { modo: 'libre', titulo: t.libre, detalle: t.libreDetalle, cerrado: false },
     { modo: 'repaso', titulo: t.repaso, detalle: t.repasoDetalle(repasos), cerrado: repasos === 0 },
+    { modo: 'caballo', titulo: t.caballo.atajo, detalle: progreso.caballo.dia === hoy ? t.caballo.hecho(progreso.caballo.record) : t.caballo.pendiente, cerrado: false },
   ] as const;
   return (
     <main className="camino">
@@ -42,11 +44,19 @@ export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props
         <div>
           <p>{t.fila(aqui?.numero ?? 1)}</p>
           <h1>{siguiente.titulo}</h1>
+          <p>
+            {t.nivel(progreso.nivel)} · {t.racha(rachaVisible(progreso, hoy))}
+          </p>
         </div>
-        <p className="cuentas">
-          <strong>{t.monedas(progreso.monedas)}</strong>
-          <span>{t.nivel(progreso.nivel)}</span>
-        </p>
+        <button
+          type="button"
+          className="cuentas"
+          onClick={() => {
+            alAbrir('coleccion');
+          }}
+        >
+          <strong>{t.monedas(progreso.monedas)}</strong> <span>{t.coleccion.titulo}</span>
+        </button>
       </header>
       <ul className="atajos">
         {atajos.map((a) => (

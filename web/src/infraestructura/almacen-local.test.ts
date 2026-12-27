@@ -22,6 +22,12 @@ describe('almacén local', () => {
       jugadas: 4,
       seguidas: 0,
       record: 2,
+      cosmeticos: ['tablero-prado'],
+      puestos: { tablero: 'tablero-prado', fondo: 'fondo-cielo', piezas: 'piezas-tinta' },
+      sinRaro: 4,
+      sinLegendario: 9,
+      racha: { dias: 3, ultimo: '2026-12-31', descansos: 2 },
+      caballo: { dia: '2026-12-31', record: 12 },
     };
     almacenLocal.guardar(p);
     expect(almacenLocal.leer()).toEqual(p);
