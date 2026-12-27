@@ -60,3 +60,8 @@ Están en `web/src/contenido/cosmeticos.ts`. Una prueba mide el contraste de los
 ## Fuera de alcance
 
 Sonidos, animaciones largas, premios del modo infinito y compartir la colección.
+
+## Qué pasó
+
+- Esta vez las pruebas del dominio se escribieron antes que el código. Las de las pantallas, después.
+- La revisión de un agente que no había visto el código no encontró nada que bloqueara, pero sí ocho cosas que corregir: coordenadas poco legibles en cuatro tableros, una garantía de legendario cuando ya no quedaban, el minijuego cobrando el día equivocado a medianoche, el foco del teclado perdido y otras menores. Están corregidas.

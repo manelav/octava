@@ -85,14 +85,14 @@ function Pantallas({ almacen, motor, hoy, idioma, progreso, setProgreso }: Props
     ultimo.current = progreso;
   }, [progreso]);
   const cobrar = useCallback(
-    (capturas: number): number => {
+    (capturas: number, dia: string): number => {
       const antes = ultimo.current;
-      const nuevo = cobrarCaballo(antes, capturas, hoy());
+      const nuevo = cobrarCaballo(antes, capturas, dia);
       setProgreso(nuevo);
       almacen.guardar(nuevo);
       return nuevo.monedas - antes.monedas;
     },
-    [almacen, hoy, setProgreso],
+    [almacen, setProgreso],
   );
   const guardar = (p: Progreso) => {
     setProgreso(p);
@@ -160,7 +160,7 @@ function Pantallas({ almacen, motor, hoy, idioma, progreso, setProgreso }: Props
       />
     );
   }
-  if (vista.tipo === 'caballo') return <PantallaCaballo yaCobrado={progreso.caballo.dia === hoy()} record={progreso.caballo.record} t={t} alAcabar={cobrar} alVolver={volver} />;
+  if (vista.tipo === 'caballo') return <PantallaCaballo yaCobrado={progreso.caballo.dia === hoy()} record={progreso.caballo.record} t={t} hoy={hoy} alAcabar={cobrar} alVolver={volver} />;
   const nombreRival = (p: Partida) => (p.jefe === null ? t.duelo.rivalInfinito(p.ronda) : (t.jefes[p.jefe - 1] ?? ''));
   if (vista.tipo === 'duelo') {
     const { partida } = progreso;

@@ -80,6 +80,7 @@ progress::-moz-progress-bar { background: var(--azul); }
 .oscura { background: var(--casilla-oscura); }
 .reciente { background: color-mix(in srgb, var(--oro) 38%, var(--casilla-clara)); }
 .oscura.reciente { background: color-mix(in srgb, var(--oro) 45%, var(--casilla-oscura)); }
+.reciente { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tinta) 45%, transparent); }
 .marcada { box-shadow: inset 0 0 0 5px var(--tinta); }
 .elegida { background: var(--oro); }
 .coordenada { position: absolute; font-size: 0.6875rem; font-weight: 700; line-height: 1; pointer-events: none; }
@@ -117,6 +118,7 @@ progress::-moz-progress-bar { background: var(--azul); }
 .coleccion { padding: 20px 16px max(28px, env(safe-area-inset-bottom)); gap: 24px; }
 .coleccion > header { display: flex; align-items: center; gap: 14px; }
 .coleccion h2 { margin: 0; font-size: 1.15rem; }
+.sorteo:focus { outline: none; }
 .sorteo { display: grid; gap: 12px; padding: 20px; border-radius: var(--radio); background: var(--papel); line-height: 1.4; }
 .sorteo dl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .sorteo dl div { padding: 10px 12px; border-radius: 12px; background: var(--escaque-claro); }

@@ -13,8 +13,8 @@ export interface Cosmetico {
 }
 
 export const PRECIO = 100;
-export const RARO_ASEGURADO = 10;
-export const LEGENDARIO_ASEGURADO = 20;
+const RARO_ASEGURADO = 10;
+const LEGENDARIO_ASEGURADO = 20;
 const PESOS = { comun: 0.7, raro: 0.25, legendario: 0.05 } as const;
 const RAREZAS = ['comun', 'raro', 'legendario'] as const;
 
@@ -26,13 +26,22 @@ const faltan = (p: Progreso, catalogo: readonly Cosmetico[], r: Rareza): Cosmeti
 /** Las que valen para la próxima tirada, de 0 a 1. Son las que se enseñan y las que se usan. */
 export function probabilidades(p: Progreso, catalogo: readonly Cosmetico[]): Record<Sorteable, number> {
   const quedan = RAREZAS.filter((r) => faltan(p, catalogo, r).length > 0);
-  const minimo = p.sinLegendario >= LEGENDARIO_ASEGURADO - 1 ? 2 : p.sinRaro >= RARO_ASEGURADO - 1 ? 1 : 0;
+  const minimo = quedan.includes('legendario') && p.sinLegendario >= LEGENDARIO_ASEGURADO - 1 ? 2 : p.sinRaro >= RARO_ASEGURADO - 1 ? 1 : 0;
   const garantizadas = quedan.filter((r) => RAREZAS.indexOf(r) >= minimo);
   // Si ya no queda nada de lo garantizado, se sortea entre lo que quede.
   const entran = garantizadas.length > 0 ? garantizadas : quedan;
   const total = entran.reduce((s, r) => s + PESOS[r], 0);
   const parte = (r: Sorteable) => (entran.includes(r) ? PESOS[r] / total : 0);
   return { comun: parte('comun'), raro: parte('raro'), legendario: parte('legendario') };
+}
+
+/** Tiradas que faltan, como mucho, para cada garantía. Null si ya no queda nada de eso. */
+export function garantias(p: Progreso, catalogo: readonly Cosmetico[]): { raro: number | null; legendario: number | null } {
+  const quedan = (r: Sorteable) => faltan(p, catalogo, r).length > 0;
+  return {
+    raro: quedan('raro') || quedan('legendario') ? Math.max(1, RARO_ASEGURADO - p.sinRaro) : null,
+    legendario: quedan('legendario') ? Math.max(1, LEGENDARIO_ASEGURADO - p.sinLegendario) : null,
+  };
 }
 
 const elegir = <T>(lista: readonly T[], x: number): T | undefined => lista[Math.min(lista.length - 1, Math.floor(x * lista.length))];

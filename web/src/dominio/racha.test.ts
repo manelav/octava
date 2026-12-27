@@ -18,9 +18,10 @@ describe('racha', () => {
   it('se gana un descanso cada 7 días, y se guardan 2', () => {
     expect([seguidos(6), seguidos(7), seguidos(21)].map((p) => p.racha.descansos)).toEqual([1, 2, 2]);
   });
-  it('si el reloj va hacia atrás, no cambia', () => {
-    const p = tras('2027-01-05');
-    expect(practicar(p, '2027-01-04')).toBe(p);
+  it('si el reloj iba adelantado, sigue desde hoy sin sumar ni quedarse bloqueada', () => {
+    const p = tras('2028-01-05', '2027-01-04');
+    expect(p.racha).toMatchObject({ dias: 1, ultimo: '2027-01-04' });
+    expect(practicar(p, '2027-01-05').racha.dias).toBe(2);
   });
   it('lo que se enseña es 0 cuando ya se ha perdido', () => {
     const p = tras('2027-01-01', '2027-01-02');

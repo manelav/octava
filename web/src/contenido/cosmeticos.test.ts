@@ -33,7 +33,8 @@ describe('se ven bien', () => {
   it.each(de('fondo'))('el texto se lee sobre el fondo $id', ({ colores }) => {
     for (const c of colores.slice(0, 4)) expect(contraste(c, TINTA)).toBeGreaterThanOrEqual(4.5);
   });
-  it.each(de('tablero'))('las casillas de $id se distinguen', ({ colores: [clara = '', oscura = ''] }) => {
+  it.each(de('tablero'))('las casillas de $id se distinguen y se leen sus coordenadas', ({ colores: [clara = '', oscura = ''] }) => {
+    expect(contraste(oscura, TINTA)).toBeGreaterThanOrEqual(4.5);
     expect(contraste(clara, oscura)).toBeGreaterThanOrEqual(1.8);
   });
   it.each(de('piezas'))('en $id se distingue un bando del otro y cada pieza de su borde', ({ colores: [blanca = '', bordeBlanca = '', negra = '', bordeNegra = ''] }) => {

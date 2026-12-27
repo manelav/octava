@@ -10,7 +10,9 @@ const saltados = (p: Progreso, hoy: string): number => (p.racha.ultimo === null 
 export function practicar(p: Progreso, hoy: string): Progreso {
   const { ultimo, dias, descansos } = p.racha;
   const faltas = saltados(p, hoy);
-  if (faltas < 0) return p;
+  if (ultimo === hoy) return p;
+  // El reloj iba adelantado y se ha corregido: se sigue desde hoy, sin sumar.
+  if (faltas < 0) return { ...p, racha: { ...p.racha, ultimo: hoy } };
   if (ultimo === null || faltas > descansos) return { ...p, racha: { dias: 1, ultimo: hoy, descansos } };
   const nuevos = dias + 1;
   const ganado = nuevos % CADA === 0 ? 1 : 0;

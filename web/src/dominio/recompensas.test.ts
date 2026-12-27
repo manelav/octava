@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROGRESO_VACIO, type Progreso } from './progreso';
-import { PRECIO, poner, posee, probabilidades, tirar, type Cosmetico, type Rareza } from './recompensas';
+import { PRECIO, garantias, poner, posee, probabilidades, tirar, type Cosmetico, type Rareza } from './recompensas';
 
 const c = (id: string, rareza: Rareza, extra: Partial<Cosmetico> = {}): Cosmetico => ({ id, rareza, clase: 'tablero', ...extra });
 const CATALOGO = [c('base', 'base'), ...['a', 'b', 'd'].map((x) => c(x, 'comun')), c('r1', 'raro'), c('r2', 'raro'), c('l1', 'legendario'), c('botin1', 'botin', { jefe: 1 })];
@@ -44,6 +44,14 @@ describe('probabilidades', () => {
   it('aseguran un raro a la décima y un legendario a la vigésima', () => {
     expect(probabilidades(rico({ sinRaro: 9 }), CATALOGO)).toMatchObject({ comun: 0 });
     expect(probabilidades(rico({ sinRaro: 9, sinLegendario: 19 }), CATALOGO)).toEqual({ comun: 0, raro: 0, legendario: 1 });
+  });
+  it('sin legendarios por ganar, la garantía del raro sigue en pie', () => {
+    expect(probabilidades(rico({ cosmeticos: ['l1'], sinRaro: 9, sinLegendario: 19 }), CATALOGO)).toEqual({ comun: 0, raro: 1, legendario: 0 });
+  });
+  it('no se promete lo que ya no puede salir', () => {
+    expect(garantias(rico({ sinRaro: 3, sinLegendario: 12 }), CATALOGO)).toEqual({ raro: 7, legendario: 8 });
+    expect(garantias(rico({ cosmeticos: ['l1'], sinRaro: 3 }), CATALOGO)).toEqual({ raro: 7, legendario: null });
+    expect(garantias(rico({ cosmeticos: ['l1', 'r1', 'r2'] }), CATALOGO)).toEqual({ raro: null, legendario: null });
   });
   it('son las que se usan de verdad', () => {
     const azar = dados(11);

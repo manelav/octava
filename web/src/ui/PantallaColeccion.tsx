@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { COSMETICOS, type Aspecto } from '../contenido/cosmeticos';
 import type { Progreso } from '../dominio/progreso';
-import { LEGENDARIO_ASEGURADO, PRECIO, RARO_ASEGURADO, posee, probabilidades, type Clase } from '../dominio/recompensas';
+import { PRECIO, garantias, posee, probabilidades, type Clase } from '../dominio/recompensas';
 import { Cabecera } from './Cabecera';
 import { Pieza } from './Pieza';
 import { puesto, variablesDe } from './aspecto';
@@ -36,8 +36,16 @@ function Muestra({ a }: { a: Aspecto }) {
 
 export function PantallaColeccion({ progreso, t, alTirar, alPoner, alVolver }: Props) {
   const [ganado, setGanado] = useState<Aspecto | null>(null);
+  const sorteo = useRef<HTMLElement>(null);
+  const primera = useRef(true);
+  useEffect(() => {
+    // Al cambiar de tirada a premio y al revés desaparece el botón pulsado: el foco se queda en este bloque.
+    if (primera.current) primera.current = false;
+    else sorteo.current?.focus();
+  }, [ganado]);
   const textos = t.coleccion;
   const prob = probabilidades(progreso, COSMETICOS);
+  const asegurado = garantias(progreso, COSMETICOS);
   const ganados = SORTEO.filter((c) => posee(progreso, c)).length;
   const completa = ganados === SORTEO.length;
   const enUso = CLASES.map((c) => puesto(progreso, c).id);
@@ -50,7 +58,7 @@ export function PantallaColeccion({ progreso, t, alTirar, alPoner, alVolver }: P
         <strong>{t.monedas(progreso.monedas)}</strong>
       </Cabecera>
 
-      <section className="sorteo" aria-live="polite">
+      <section ref={sorteo} tabIndex={-1} className="sorteo" aria-live="polite" aria-label={ganado ? textos.hasGanado : textos.tirar}>
         {ganado ? (
           <div key={ganado.id} className={`premiado ${ganado.rareza}`}>
             <p>{textos.hasGanado}</p>
@@ -103,7 +111,11 @@ export function PantallaColeccion({ progreso, t, alTirar, alPoner, alVolver }: P
                 </div>
               ))}
             </dl>
-            <p>{textos.asegurado(Math.max(1, RARO_ASEGURADO - progreso.sinRaro), Math.max(1, LEGENDARIO_ASEGURADO - progreso.sinLegendario))}</p>
+            {asegurado.raro !== null && (
+              <p>
+                {textos.raroEn(asegurado.raro)} {asegurado.legendario !== null && textos.legendarioEn(asegurado.legendario)}
+              </p>
+            )}
             <p>{textos.sinDinero}</p>
           </>
         )}

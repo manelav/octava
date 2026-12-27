@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SEGUNDOS, empezarCaballo, saltar, saltos, type JuegoCaballo } from '../dominio/caballo';
 import { Cabecera } from './Cabecera';
 import { Pieza } from './Pieza';
@@ -8,16 +8,17 @@ interface Props {
   yaCobrado: boolean;
   record: number;
   t: Textos;
-  /** Devuelve las monedas ganadas. */
-  alAcabar: (capturas: number) => number;
+  hoy: () => string;
+  /** Devuelve las monedas ganadas. `dia` es el día en que empezó la ronda. */
+  alAcabar: (capturas: number, dia: string) => number;
   alVolver: () => void;
 }
 
 const CASILLAS = Array.from({ length: 64 }, (_, i) => ({ nombre: `${'abcdefgh'[i % 8] ?? ''}${String(8 - Math.floor(i / 8))}`, clara: ((i % 8) + Math.floor(i / 8)) % 2 === 0 }));
 
-type Fase = { tipo: 'antes' } | { tipo: 'jugando'; fin: number } | { tipo: 'despues'; monedas: number; superado: boolean };
+type Fase = { tipo: 'antes' } | { tipo: 'jugando'; fin: number; dia: string } | { tipo: 'despues'; monedas: number; superado: boolean };
 
-export function PantallaCaballo({ yaCobrado, record, t, alAcabar, alVolver }: Props) {
+export function PantallaCaballo({ yaCobrado, record, t, hoy, alAcabar, alVolver }: Props) {
   const textos = t.caballo;
   const [fase, setFase] = useState<Fase>({ tipo: 'antes' });
   const [juego, setJuego] = useState<JuegoCaballo>(() => empezarCaballo(Math.random));
@@ -31,23 +32,35 @@ export function PantallaCaballo({ yaCobrado, record, t, alAcabar, alVolver }: Pr
     const reloj = setInterval(() => {
       const s = Math.max(0, Math.ceil((fase.fin - performance.now()) / 1000));
       setQuedan(s);
-      if (s === 0) setFase({ tipo: 'despues', monedas: alAcabar(juego.capturas), superado: juego.capturas > record });
+      if (s === 0) setFase({ tipo: 'despues', monedas: alAcabar(juego.capturas, fase.dia), superado: juego.capturas > record });
     }, 200);
     return () => {
       clearInterval(reloj);
     };
   }, [fase, juego.capturas, record, alAcabar]);
 
+  // Al empezar y al acabar desaparece el botón pulsado: el foco pasa al caballo o al resultado.
+  const pantalla = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (fase.tipo === 'jugando') pantalla.current?.querySelector<HTMLElement>('.elegida')?.focus();
+    if (fase.tipo === 'despues') pantalla.current?.querySelector<HTMLElement>('.mando .principal')?.focus();
+  }, [fase.tipo]);
+  /** Salir a mitad cierra la ronda: lo capturado cuenta. */
+  const salir = () => {
+    if (fase.tipo === 'jugando') alAcabar(juego.capturas, fase.dia);
+    alVolver();
+  };
+
   const empezar = () => {
     setJuego(empezarCaballo(Math.random));
     setQuedan(SEGUNDOS);
-    setFase({ tipo: 'jugando', fin: performance.now() + SEGUNDOS * 1000 });
+    setFase({ tipo: 'jugando', fin: performance.now() + SEGUNDOS * 1000, dia: hoy() });
   };
   const que = (c: string) => (c === juego.caballo ? t.pieza('n', 'w') : juego.peones.includes(c) ? t.pieza('p', 'b') : t.vacia);
 
   return (
-    <main className="ejercicio caballo">
-      <Cabecera t={t} alVolver={alVolver}>
+    <main ref={pantalla} className="ejercicio caballo">
+      <Cabecera t={t} alVolver={salir}>
         <h1>{textos.titulo}</h1>
         {jugando && (
           <strong role="timer" className="reloj">
