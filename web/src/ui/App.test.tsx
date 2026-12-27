@@ -13,11 +13,15 @@ const HOY = '2026-12-31';
 const primero = contenido.MUNDOS[0]?.ejercicios[0];
 if (!primero) throw new Error('Falta el primer problema');
 
+/** El botón de una casilla: su nombre empieza por ella. */
+const enCasilla = (c: string) => screen.getByRole('button', { name: (n) => n.startsWith(`${c}, `) });
 const boton = (n: RegExp) => screen.getByRole('button', { name: n });
 const tocar = async (n: RegExp) => {
   await userEvent.click(boton(n));
 };
-const casilla = async (c: string) => tocar(new RegExp(`^${c}, `));
+const casilla = async (c: string) => {
+  await userEvent.click(enCasilla(c));
+};
 const resolver = async (e: Ejercicio) => {
   let p = empezar(e);
   while (!p.resuelto) {
@@ -70,9 +74,9 @@ describe('mundos', () => {
     const guardado = abrir();
     await tocar(/^Entrenar$/);
     await tocar(/^Pista$/);
-    expect(boton(new RegExp(`^${primero.solucion[0]?.slice(0, 2) ?? ''}, `))).toHaveClass('marcada');
+    expect(enCasilla(primero.solucion[0]?.slice(0, 2) ?? '')).toHaveClass('marcada');
     await tocar(/^Otra pista$/);
-    expect(boton(new RegExp(`^${primero.solucion[0]?.slice(2, 4) ?? ''}, `))).toHaveClass('marcada');
+    expect(enCasilla(primero.solucion[0]?.slice(2, 4) ?? '')).toHaveClass('marcada');
     expect(boton(/^Otra pista$/)).toBeDisabled();
     await resolver(primero);
     expect(screen.getByRole('status')).toHaveTextContent('+3 monedas Volverá mañana');
