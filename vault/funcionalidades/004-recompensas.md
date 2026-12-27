@@ -1,13 +1,17 @@
 ---
 tipo: funcionalidad
-estado: diseno
-fecha: 2026-12-25
-resumen: Monedas, tiradas, botín de jefes y minijuego diario para conseguir tableros, fondos y piezas
+estado: en-curso
+fecha: 2026-12-27
+resumen: Tiradas con monedas, 38 tableros, fondos y piezas, botín de jefes, racha y minijuego del caballo
 responsable: Manel
 tarea:
 ---
 
 # Monedas y cosméticos
+
+## Para qué
+
+Dar ganas de volver cada día, premiando practicar. Nada da ventaja ni se paga con dinero.
 
 ## Preguntas y respuestas
 
@@ -16,19 +20,39 @@ tarea:
 | ¿Cómo se consiguen? | Tiradas con monedas, botín exclusivo de cada jefe y minijuego diario | Manel |
 | ¿Dan ventaja? | No, solo cambian el aspecto | Manel |
 | ¿Hay racha? | Sí, con días de descanso | Manel |
+| ¿Precio y probabilidades? | 100 monedas; 70 % común, 25 % raro, 5 % legendario; sin repetidos | Manel |
+| ¿Cómo es el minijuego? | El caballo captura todas las piezas posibles en 60 segundos; hasta 40 monedas al día | Manel |
 
-## Propuesta de Claude, por confirmar
+## Decisiones de Claude, por revisar
 
-| De dónde salen las monedas | Cuántas |
-|---|---|
-| Problema resuelto a la primera | 10 |
-| Problema resuelto tras fallar | 3 |
-| Problema del día | 30 |
-| Minijuego diario | Hasta 40 |
-| Vencer a un jefe | 200 y su botín exclusivo |
+- **Legendario asegurado cada 20 tiradas**, no cada 40: hay 27 premios y nunca se repiten, así que el de 40 no llegaría nunca.
+- Cuando se acaba una rareza, su probabilidad se reparte entre las demás. En pantalla salen siempre las que valen **en ese momento**.
+- **Racha:** cuenta un día al resolver un problema o acabar una partida. Se empieza con 1 descanso, se gana otro cada 7 días y se guardan 2 como mucho. No da monedas: perderla no quita nada.
+- El minijuego paga 2 monedas por captura, solo la primera ronda del día. Después se puede jugar por el récord.
+- El botín de cada jefe se tiene por haberlo vencido. Quien ya lo venció, ya lo tiene.
 
-- Una tirada cuesta 100. Común 70 %, raro 25 %, legendario 5 %.
-- Raro asegurado cada 10 tiradas y legendario cada 40.
-- Nunca sale algo que ya tienes.
-- Repetir un problema ya resuelto no da monedas, para que compense aprender y no acumular.
-- **Minijuego:** el caballo captura todas las piezas posibles en 60 segundos.
+## Criterios de aceptación
+
+- [ ] CA1 · Dadas 100 monedas, cuando se tira, entonces cuesta 100 y sale un premio que no se tenía. Con menos, no se puede.
+- [ ] CA2 · Dada una tirada, cuando se ven las probabilidades, entonces son las que se usan, y suman 100 %.
+- [ ] CA3 · Dadas 9 tiradas sin raro, cuando se tira, entonces sale raro o mejor. Dadas 19 sin legendario, sale legendario.
+- [ ] CA4 · Dado un premio que se tiene, cuando se pone, entonces cambia el tablero, el fondo o las piezas, y se recuerda. Uno que no se tiene no se puede poner.
+- [ ] CA5 · Dado un jefe vencido, entonces su botín está en la colección; no sale en las tiradas.
+- [ ] CA6 · Dado un día de práctica, entonces la racha sube una vez. Los días saltados gastan descansos; si no hay bastantes, vuelve a 1.
+- [ ] CA7 · Dado el minijuego, cuando se acaban los 60 segundos, entonces paga 2 por captura, 40 como mucho, una vez al día, y guarda el récord.
+- [ ] CA8 · Dado cualquier aspecto, entonces los textos y las piezas se siguen viendo bien.
+
+## Plan
+
+| Criterio | Cambio | Capa |
+|---|---|---|
+| CA1, CA2, CA3, CA5 | `recompensas.ts` | dominio |
+| CA6 | `racha.ts`, llamada al resolver y al acabar | dominio |
+| CA7 | `caballo.ts` y `PantallaCaballo` | dominio, ui |
+| CA4, CA8 | `cosmeticos.ts` con los colores, `aspecto.ts` y `PantallaColeccion` | contenido, ui |
+
+Datos: campos nuevos en el progreso guardado, con valor por defecto si faltan.
+
+## Fuera de alcance
+
+Sonidos, animaciones largas, premios del modo infinito y compartir la colección.
