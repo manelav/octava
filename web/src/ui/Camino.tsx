@@ -1,4 +1,4 @@
-import { estadoMundo, pendientes, type Mundo } from '../dominio/camino';
+import { estadoMundo, mundoActual, pendientes, type Mundo } from '../dominio/camino';
 import { paraHoy } from '../dominio/practica';
 import type { Progreso } from '../dominio/progreso';
 import { Pieza } from './Pieza';
@@ -9,16 +9,24 @@ interface Props {
   progreso: Progreso;
   hoy: string;
   t: Textos;
-  alEntrenar: (m: Mundo) => void;
+  alContinuar: () => void;
   alAbrir: (modo: 'dia' | 'libre' | 'repaso') => void;
 }
 
-export function Camino({ mundos, progreso, hoy, t, alEntrenar, alAbrir }: Props) {
-  const actual = mundos.find((m) => estadoMundo(m, progreso) !== 'superado') ?? mundos.at(-1);
-  if (!actual) return null;
-  const listo = estadoMundo(actual, progreso) === 'jefe-listo';
+export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props) {
+  const actual = mundoActual(mundos, progreso);
+  const aqui = actual ?? mundos.at(-1);
   const nombre = (m: Mundo) => t.mundos[m.numero - 1] ?? '';
-  const jefe = t.jefes[actual.numero - 1] ?? '';
+  const jefe = t.jefes[(actual?.numero ?? 0) - 1] ?? '';
+  const estado = actual && estadoMundo(actual, progreso);
+  const aMedias = progreso.partida !== null;
+  const siguiente = !actual
+    ? { titulo: t.infinito, texto: t.infinitoDetalle(progreso.seguidas, progreso.record), boton: aMedias ? t.seguirPartida : t.jugarInfinito(progreso.seguidas + 1) }
+    : estado === 'jefe-listo'
+      ? { titulo: nombre(actual), texto: aMedias ? t.seguir(jefe) : t.listo(jefe), boton: aMedias ? t.seguirPartida : t.retar(jefe) }
+      : estado === 'revancha'
+        ? { titulo: nombre(actual), texto: t.prepara(progreso.revancha.length, jefe), boton: t.prepararRevancha }
+        : { titulo: nombre(actual), texto: t.faltan(pendientes(actual, progreso).length, jefe), boton: t.entrenar };
   const repasos = paraHoy(progreso, hoy).length;
   const diaHecho = progreso.dia === hoy;
   const atajos = [
@@ -30,8 +38,8 @@ export function Camino({ mundos, progreso, hoy, t, alEntrenar, alAbrir }: Props)
     <main className="camino">
       <header>
         <div>
-          <p>{t.fila(actual.numero)}</p>
-          <h1>{nombre(actual)}</h1>
+          <p>{t.fila(aqui?.numero ?? 1)}</p>
+          <h1>{siguiente.titulo}</h1>
         </div>
         <p className="cuentas">
           <strong>{t.monedas(progreso.monedas)}</strong>
@@ -55,16 +63,16 @@ export function Camino({ mundos, progreso, hoy, t, alEntrenar, alAbrir }: Props)
       </ul>
       <ol reversed className="filas">
         {[...mundos].reverse().map((m) => {
-          const aqui = m === actual;
+          const esAqui = m === aqui;
           return (
-            <li key={m.numero} className={`fila ${estadoMundo(m, progreso)} ${aqui ? 'aqui' : ''} ${m.numero % 2 ? 'impar' : 'par'}`} aria-current={aqui ? 'step' : undefined}>
+            <li key={m.numero} className={`fila ${estadoMundo(m, progreso)} ${esAqui ? 'aqui' : ''} ${m.numero % 2 ? 'impar' : 'par'}`} aria-current={esAqui ? 'step' : undefined}>
               <div className="escaque">
-                {aqui && <Pieza tipo="p" clase="blanca" />}
-                {!aqui && m.numero === mundos.length && <Pieza tipo="q" clase="meta" />}
+                {esAqui && <Pieza tipo={actual ? 'p' : 'q'} clase="blanca" />}
+                {!esAqui && m.numero === mundos.length && <Pieza tipo="q" clase="meta" />}
               </div>
               <div className="rotulo">
                 <strong>{nombre(m)}</strong>
-                {aqui && <p>{listo ? t.listo(jefe) : t.faltan(pendientes(m, progreso).length, jefe)}</p>}
+                {esAqui && <p>{siguiente.texto}</p>}
               </div>
               <span className="numero">{m.numero}</span>
             </li>
@@ -75,11 +83,9 @@ export function Camino({ mundos, progreso, hoy, t, alEntrenar, alAbrir }: Props)
         <button
           type="button"
           className="principal"
-          onClick={() => {
-            alEntrenar(actual);
-          }}
+          onClick={alContinuar}
         >
-          {listo ? t.volverAHacer : t.entrenar}
+          {siguiente.boton}
         </button>
       </footer>
     </main>
