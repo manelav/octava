@@ -72,6 +72,7 @@ export const almacenLocal: AlmacenProgreso = {
         sinLegendario: cuenta(d.sinLegendario),
         racha: leerRacha(campos(d.racha)),
         caballo: leerCaballo(campos(d.caballo)),
+        aperturas: lista(d.aperturas, repaso),
       };
     } catch {
       return PROGRESO_VACIO;

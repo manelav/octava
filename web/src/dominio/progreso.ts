@@ -37,6 +37,8 @@ export interface Progreso {
   readonly racha: { readonly dias: number; readonly ultimo: string | null; readonly descansos: number };
   /** Minijuego: último día con premio y récord de capturas. */
   readonly caballo: { readonly dia: string | null; readonly record: number };
+  /** Líneas de apertura sabidas y cuándo toca repasarlas. */
+  readonly aperturas: readonly Repaso[];
 }
 
 export const NIVEL_INICIAL = 600;
@@ -59,4 +61,5 @@ export const PROGRESO_VACIO: Progreso = {
   sinLegendario: 0,
   racha: { dias: 0, ultimo: null, descansos: 1 },
   caballo: { dia: null, record: 0 },
+  aperturas: [],
 };
