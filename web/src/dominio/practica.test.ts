@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { estadoMundo, pendientes } from './camino';
 import type { Ejercicio } from './ejercicio';
-import { anotar, nuevoNivel, paraHoy, problemaDelDia, siguienteLibre, sumarDias } from './practica';
+import { sumarDias } from './fechas';
+import { anotar, nuevoNivel, paraHoy, problemaDelDia, siguienteLibre } from './practica';
 import { PROGRESO_VACIO, type Progreso } from './progreso';
 
 const ej = (id: string, nivel = 600): Ejercicio => ({ id, nivel, fen: '', previa: '', solucion: [], tema: 'fork' });

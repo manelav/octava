@@ -1,4 +1,5 @@
 import type { Ejercicio } from './ejercicio';
+import { enDias, sumarDias } from './fechas';
 import type { Progreso, Repaso } from './progreso';
 
 export type Modo = 'mundo' | 'libre' | 'dia' | 'repaso';
@@ -8,9 +9,6 @@ const PREMIO = { normal: { limpio: 10, sucio: 3 }, dia: { limpio: 30, sucio: 10 
 const NIVEL_MIN = 300;
 const NIVEL_MAX = 2800;
 const PASO_NIVEL = 32;
-
-const dias = (fecha: string): number => Math.floor(Date.parse(`${fecha}T00:00:00Z`) / 86_400_000);
-export const sumarDias = (fecha: string, n: number): string => new Date((dias(fecha) + n) * 86_400_000).toISOString().slice(0, 10);
 
 /** Sube al acertar y baja al fallar, más cuanto más sorprenda el resultado. */
 export function nuevoNivel(nivel: number, problema: number, limpio: boolean): number {
@@ -50,7 +48,7 @@ export const paraHoy = (p: Progreso, hoy: string): string[] => p.repasos.filter(
 export function problemaDelDia(todos: readonly Ejercicio[], hoy: string): Ejercicio | undefined {
   const aptos = todos.filter((e) => e.nivel >= 700 && e.nivel < 1200);
   const salto = 227; // Primo: recorre todos antes de repetir.
-  return aptos[(dias(hoy) * salto) % aptos.length];
+  return aptos[(enDias(hoy) * salto) % aptos.length];
 }
 
 /** Uno sin resolver de tu nivel. `azar` va de 0 a 1 para poder probarlo. */

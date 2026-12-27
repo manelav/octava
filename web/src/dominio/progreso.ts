@@ -1,5 +1,6 @@
 import type { Ejercicio } from './ejercicio';
 import type { Partida } from './partida';
+import type { Clase } from './recompensas';
 
 /** Un problema que se falló y vuelve otro día. `vuelta` cuenta los repasos superados. */
 export interface Repaso {
@@ -27,7 +28,35 @@ export interface Progreso {
   /** Rivales vencidos seguidos en el modo infinito, y tu récord. */
   readonly seguidas: number;
   readonly record: number;
+  /** Lo ganado en tiradas. El botín de los jefes sale de `jefesVencidos`. */
+  readonly cosmeticos: readonly string[];
+  readonly puestos: Readonly<Record<Clase, string>>;
+  /** Tiradas seguidas sin un raro o mejor, y sin un legendario. */
+  readonly sinRaro: number;
+  readonly sinLegendario: number;
+  readonly racha: { readonly dias: number; readonly ultimo: string | null; readonly descansos: number };
+  /** Minijuego: último día con premio y récord de capturas. */
+  readonly caballo: { readonly dia: string | null; readonly record: number };
 }
 
 export const NIVEL_INICIAL = 600;
-export const PROGRESO_VACIO: Progreso = { resueltos: [], jefesVencidos: [], nivel: NIVEL_INICIAL, monedas: 0, repasos: [], dia: null, partida: null, derrota: null, revancha: [], jugadas: 0, seguidas: 0, record: 0 };
+export const PROGRESO_VACIO: Progreso = {
+  resueltos: [],
+  jefesVencidos: [],
+  nivel: NIVEL_INICIAL,
+  monedas: 0,
+  repasos: [],
+  dia: null,
+  partida: null,
+  derrota: null,
+  revancha: [],
+  jugadas: 0,
+  seguidas: 0,
+  record: 0,
+  cosmeticos: [],
+  puestos: { tablero: 'tablero-tinta', fondo: 'fondo-cielo', piezas: 'piezas-tinta' },
+  sinRaro: 0,
+  sinLegendario: 0,
+  racha: { dias: 0, ultimo: null, descansos: 1 },
+  caballo: { dia: null, record: 0 },
+};
