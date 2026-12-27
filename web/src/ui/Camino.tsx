@@ -1,19 +1,58 @@
-import { estadoMundo, pendientes, type Mundo, type Progreso } from '../dominio/camino';
+import { estadoMundo, pendientes, type Mundo } from '../dominio/camino';
+import { paraHoy } from '../dominio/practica';
+import type { Progreso } from '../dominio/progreso';
 import { Pieza } from './Pieza';
 import type { Textos } from './textos';
 
-export function Camino({ mundos, progreso, t, alEntrenar }: { mundos: readonly Mundo[]; progreso: Progreso; t: Textos; alEntrenar: (m: Mundo) => void }) {
+interface Props {
+  mundos: readonly Mundo[];
+  progreso: Progreso;
+  hoy: string;
+  t: Textos;
+  alEntrenar: (m: Mundo) => void;
+  alAbrir: (modo: 'dia' | 'libre' | 'repaso') => void;
+}
+
+export function Camino({ mundos, progreso, hoy, t, alEntrenar, alAbrir }: Props) {
   const actual = mundos.find((m) => estadoMundo(m, progreso) !== 'superado') ?? mundos.at(-1);
   if (!actual) return null;
   const listo = estadoMundo(actual, progreso) === 'jefe-listo';
   const nombre = (m: Mundo) => t.mundos[m.numero - 1] ?? '';
   const jefe = t.jefes[actual.numero - 1] ?? '';
+  const repasos = paraHoy(progreso, hoy).length;
+  const diaHecho = progreso.dia === hoy;
+  const atajos = [
+    { modo: 'dia', titulo: t.dia, detalle: diaHecho ? t.diaHecho : t.diaPendiente, cerrado: diaHecho },
+    { modo: 'libre', titulo: t.libre, detalle: t.libreDetalle, cerrado: false },
+    { modo: 'repaso', titulo: t.repaso, detalle: t.repasoDetalle(repasos), cerrado: repasos === 0 },
+  ] as const;
   return (
     <main className="camino">
       <header>
-        <p>{t.fila(actual.numero)}</p>
-        <h1>{nombre(actual)}</h1>
+        <div>
+          <p>{t.fila(actual.numero)}</p>
+          <h1>{nombre(actual)}</h1>
+        </div>
+        <p className="cuentas">
+          <strong>{t.monedas(progreso.monedas)}</strong>
+          <span>{t.nivel(progreso.nivel)}</span>
+        </p>
       </header>
+      <ul className="atajos">
+        {atajos.map((a) => (
+          <li key={a.modo}>
+            <button
+              type="button"
+              disabled={a.cerrado}
+              onClick={() => {
+                alAbrir(a.modo);
+              }}
+            >
+              <strong>{a.titulo}</strong> <span>{a.detalle}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
       <ol reversed className="filas">
         {[...mundos].reverse().map((m) => {
           const aqui = m === actual;
@@ -40,7 +79,7 @@ export function Camino({ mundos, progreso, t, alEntrenar }: { mundos: readonly M
             alEntrenar(actual);
           }}
         >
-          {listo ? t.repasar : t.entrenar}
+          {listo ? t.volverAHacer : t.entrenar}
         </button>
       </footer>
     </main>

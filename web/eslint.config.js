@@ -14,5 +14,6 @@ export default ts.config(
     languageOptions: { globals: globals.browser },
     rules: { ...hooks.configs.recommended.rules },
   },
+  { files: ['herramientas/**/*.mjs'], languageOptions: { globals: globals.node } },
   { files: ['src/**/*.tsx'], ...a11y.flatConfigs.recommended },
 );
