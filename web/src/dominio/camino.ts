@@ -7,12 +7,16 @@ export interface Mundo {
   readonly ejercicios: readonly Ejercicio[];
 }
 
-export type EstadoMundo = 'superado' | 'entrenando' | 'jefe-listo' | 'cerrado';
+export type EstadoMundo = 'superado' | 'entrenando' | 'revancha' | 'jefe-listo' | 'cerrado';
 
 export const pendientes = (m: Mundo, p: Progreso): Ejercicio[] => m.ejercicios.filter((e) => !p.resueltos.includes(e.id));
 
 export function estadoMundo(m: Mundo, p: Progreso): EstadoMundo {
   if (p.jefesVencidos.includes(m.numero)) return 'superado';
   if (m.numero > 1 && !p.jefesVencidos.includes(m.numero - 1)) return 'cerrado';
-  return m.ejercicios.length > 0 && pendientes(m, p).length === 0 ? 'jefe-listo' : 'entrenando';
+  if (m.ejercicios.length === 0 || pendientes(m, p).length > 0) return 'entrenando';
+  return p.revancha.length > 0 ? 'revancha' : 'jefe-listo';
 }
+
+/** El primero sin superar. Undefined cuando ya se ha vencido a todos los jefes. */
+export const mundoActual = (mundos: readonly Mundo[], p: Progreso): Mundo | undefined => mundos.find((m) => !p.jefesVencidos.includes(m.numero));

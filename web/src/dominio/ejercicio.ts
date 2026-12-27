@@ -8,6 +8,8 @@ export interface Ejercicio {
   readonly previa: string;
   /** Jugadas en formato origen-destino («b5c7»): las tuyas y las del rival, alternadas. */
   readonly solucion: readonly string[];
+  /** Otras jugadas que también valen, en los problemas de una sola jugada. */
+  readonly tambien?: readonly string[];
   readonly nivel: number;
   readonly tema: string;
 }
@@ -58,9 +60,10 @@ export function jugar(e: Ejercicio, p: Posicion, desde: string, hasta: string): 
   const tablero = new Chess(p.fen);
   if (p.resuelto || !mover(tablero, desde + hasta)) return { tipo: 'ilegal' };
   const esperada = e.solucion[p.paso];
-  // Cualquier mate vale en la última jugada, aunque no sea el de la solución.
   const final = p.paso === e.solucion.length - 1;
-  if (esperada?.slice(0, 4) !== desde + hasta && !(final && tablero.isCheckmate())) return { tipo: 'fallo', motivo: motivoDelFallo(tablero, hasta) };
+  // En la última jugada vale cualquier mate, aunque no sea el de la solución.
+  const otra = final && (tablero.isCheckmate() || (e.tambien ?? []).some((j) => j.slice(0, 4) === desde + hasta));
+  if (esperada?.slice(0, 4) !== desde + hasta && !otra) return { tipo: 'fallo', motivo: motivoDelFallo(tablero, hasta) };
   const respuesta = e.solucion[p.paso + 1];
   if (respuesta) mover(tablero, respuesta);
   const paso = p.paso + (respuesta ? 2 : 1);
