@@ -42,7 +42,7 @@ describe('crearMotor', () => {
     const dos = await Promise.all([motor.analizar('A', 3, 1), motor.analizar('B', 4, 2)]);
     expect(dos).toEqual([[{ jugada: 'e2e4', puntos: 5 }], [{ jugada: 'e2e4', puntos: 5 }]]);
     expect(crear).toHaveBeenCalledTimes(1);
-    expect(hilo.ordenes).toEqual(['setoption name MultiPV value 1', 'position fen A', 'go depth 3', 'setoption name MultiPV value 2', 'position fen B', 'go depth 4']);
+    expect(hilo.ordenes).toEqual(['setoption name MultiPV value 1', 'position fen A', 'go depth 3 movetime 5000', 'setoption name MultiPV value 2', 'position fen B', 'go depth 4 movetime 5000']);
   });
   it('si falla, avisa y la siguiente vez arranca otro', async () => {
     const roto = new HiloFalso(true);

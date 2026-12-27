@@ -171,7 +171,7 @@ describe('duelo', () => {
   const listo = { resueltos: TODOS[0] ?? [] };
   const jugada = async (j: string) => {
     await waitFor(() => {
-      expect(enCasilla(j.slice(0, 2))).toBeEnabled();
+      expect(enCasilla(j.slice(0, 2))).toHaveAttribute('aria-disabled', 'false');
     }, { timeout: 2000 });
     await casilla(j.slice(0, 2));
     await casilla(j.slice(2, 4));
@@ -191,7 +191,7 @@ describe('duelo', () => {
   });
 
   it('perder explica el error y pide resolverlo antes de la revancha', async () => {
-    const analisis = (fen: string, variantes: number): Candidata[] => (variantes === 1 ? [{ jugada: 'd8h4', puntos: fen.includes('6P1') ? 9999 : 0 }] : [{ jugada: 'e2e4', puntos: 30 }]);
+    const analisis = (fen: string, variantes: number): Candidata[] => (variantes === 1 ? [fen.includes(' w ') ? { jugada: 'e2e4', puntos: 30 } : { jugada: 'd8h4', puntos: fen.includes('6P1') ? 9999 : 0 }] : [{ jugada: 'e2e4', puntos: 30 }]);
     const guardado = abrir(listo, 'es', motorFalso(['e7e5', 'd8h4'], analisis));
     await tocar(/^Retar a Pau$/);
     await jugada('f2f3');
@@ -215,7 +215,8 @@ describe('duelo', () => {
     await tocar(/^Retar a Pau$/);
     expect(boton(/^Deshacer/)).toBeDisabled();
     await tocar(/^Pista \(2\)$/);
-    expect(await screen.findByRole('button', { name: 'Pista (1)' })).toBeDisabled();
+    expect(await screen.findByText('Pista: peón a d4.')).toBeInTheDocument();
+    expect(boton(/^Pista \(1\)$/)).toBeDisabled();
     expect(boton(/^d4, /)).toHaveClass('marcada');
     await jugada('e2e4');
     await waitFor(() => {
@@ -237,6 +238,77 @@ describe('duelo', () => {
     await tocar(/^Rendirse$/);
     expect(await screen.findByText('Pau te ha ganado')).toBeInTheDocument();
     expect(guardado()).toMatchObject({ partida: null, jugadas: 1, jefesVencidos: [] });
+  });
+
+  it('no se puede saltar la revancha saliendo antes de que acabe el análisis', async () => {
+    let soltar: () => void = () => undefined;
+    const espera = new Promise<void>((ok) => {
+      soltar = ok;
+    });
+    const partida = { jefe: 1, ronda: 0, color: 'w' as const, jugadas: ['f2f3', 'e7e5', 'g2g4', 'a7a6'], pistas: 2, deshacer: 1 };
+    const motor: Motor = {
+      analizar: async (fen) => {
+        await espera;
+        return [{ jugada: fen.includes(' w ') ? 'e2e4' : 'd8h4', puntos: fen.includes(' w ') ? 30 : 400 }];
+      },
+    };
+    const guardado = abrir({ ...listo, partida }, 'es', motor);
+    await tocar(/^Seguir la partida$/);
+    await tocar(/^Rendirse$/);
+    await tocar(/^Rendirse$/);
+    await tocar(/Volver al camino/);
+    expect(screen.queryByRole('button', { name: 'Retar a Pau' })).not.toBeInTheDocument();
+    expect(guardado().derrota).not.toBeNull();
+    soltar();
+    await tocar(/^Ver mis errores$/);
+    await screen.findByText('Tus momentos clave');
+    await tocar(/^Ver el camino$/);
+    expect(boton(/^Preparar la revancha$/)).toBeEnabled();
+    expect(guardado().derrota).toBeNull();
+  });
+
+  it('una pista que llega tarde no pisa lo jugado mientras tanto', async () => {
+    let soltar: (c: Candidata[]) => void = () => undefined;
+    const motor: Motor = {
+      analizar: (_, __, variantes) =>
+        variantes === 1
+          ? new Promise((ok) => {
+              soltar = ok;
+            })
+          : Promise.resolve([]),
+    };
+    const guardado = abrir(listo, 'es', motor);
+    await tocar(/^Retar a Pau$/);
+    await tocar(/^Pista \(2\)$/);
+    await tocar(/Volver al camino/);
+    await tocar(/^Seguir la partida$/);
+    await jugada('g1f3');
+    soltar([{ jugada: 'e2e4', puntos: 20 }]);
+    await Promise.resolve();
+    expect(guardado().partida).toMatchObject({ jugadas: ['g1f3'], pistas: 1 });
+  });
+
+  it('dice qué ha jugado el rival y, si la pista falla, no la cobra', async () => {
+    const analizar = vi.fn<Motor['analizar']>().mockResolvedValueOnce([{ jugada: 'e7e5', puntos: 0 }]).mockRejectedValue(new Error('no'));
+    const guardado = abrir(listo, 'es', { analizar });
+    await tocar(/^Retar a Pau$/);
+    await jugada('e2e4');
+    expect(await screen.findByText('Pau ha jugado peón a e5. Te toca.')).toBeInTheDocument();
+    await tocar(/^Pista \(2\)$/);
+    expect(await screen.findByText(/no ha podido arrancar/)).toBeInTheDocument();
+    expect(guardado().partida?.pistas).toBe(2);
+  });
+
+  it('si no se puede analizar, se puede volver a intentar', async () => {
+    const partida = { jefe: 1, ronda: 0, color: 'w' as const, jugadas: ['e2e4', 'e7e5'], pistas: 2, deshacer: 1 };
+    const analizar = vi.fn<Motor['analizar']>().mockRejectedValueOnce(new Error('no')).mockResolvedValue([{ jugada: 'e2e4', puntos: 0 }]);
+    abrir({ ...listo, partida }, 'es', { analizar });
+    await tocar(/^Seguir la partida$/);
+    await tocar(/^Rendirse$/);
+    await tocar(/^Rendirse$/);
+    await screen.findByText('No se ha podido analizar la partida.');
+    await tocar(/^Volver a intentarlo$/);
+    expect(await screen.findByText(/No hay errores graves/)).toBeInTheDocument();
   });
 
   it('al coronar pregunta la pieza', async () => {

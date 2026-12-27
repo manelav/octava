@@ -67,6 +67,7 @@ export function App({ almacen, motor, hoy, idioma }: Props) {
     const m = mundoActual(MUNDOS, progreso);
     const estado = m && estadoMundo(m, progreso);
     if (m && estado === 'entrenando') tandaFija('mundo', pendientes(m, progreso));
+    else if (progreso.derrota && estado === 'derrota') setVista({ tipo: 'resultado', partida: progreso.derrota, fin: 'pierdes', premio: 0 });
     else if (estado === 'revancha') tandaFija('revancha', progreso.revancha);
     else {
       guardar(abrirDuelo(progreso, m?.numero ?? null));
@@ -153,7 +154,7 @@ export function App({ almacen, motor, hoy, idioma }: Props) {
         motor={motor}
         t={t}
         alAnalizar={(errores) => {
-          if (fin === 'pierdes' && partida.jefe !== null && errores.length > 0) guardar(prepararRevancha(progreso, comoProblemas(errores, progreso.nivel)));
+          if (fin === 'pierdes' && partida.jefe !== null) guardar(prepararRevancha(progreso, comoProblemas(errores, progreso.nivel)));
         }}
         alVolver={volver}
       />

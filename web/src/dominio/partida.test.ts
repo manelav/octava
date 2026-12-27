@@ -38,22 +38,37 @@ describe('partida', () => {
     expect(mover(con(casi), 'b7a8')).toBeNull();
     expect(fenDe(mover(con(casi), 'b7a8n') ?? con([]))).toMatch(/^Nn1qkbnr/);
   });
+  it.each([
+    ['ahogado', 'e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6'],
+  ])('son tablas: %s', (_, jugadas) => {
+    expect(desenlace(con(jugadas.split(' ')))).toBe('tablas');
+  });
+  it('permite enrocar y capturar al paso', () => {
+    expect(fenDe(mover(con(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']), 'e1g1') ?? con([]))).toContain('RNBQ1RK1');
+    expect(fenDe(mover(con(['e2e4', 'a7a6', 'e4e5', 'd7d5']), 'e5d6') ?? con([]))).toMatch(/^rnbqkbnr\/1pp1pppp\/p2P4/);
+  });
   it('describe las jugadas sin notación', () => {
     expect(describir(fenDe(con([])), 'g1f3')).toEqual({ pieza: 'n', hasta: 'f3', captura: false, enroque: false });
     expect(describir('4k3/8/8/3r4/8/8/8/3RK2R w K - 0 1', 'd1d5')).toMatchObject({ pieza: 'r', captura: true });
     expect(describir('4k3/8/8/8/8/8/8/4K2R w K - 0 1', 'e1g1').enroque).toBe(true);
+    expect(describir('8/P6k/8/8/8/8/8/K7 w - - 0 1', 'a7a8n').corona).toBe('n');
   });
 });
 
 describe('errores', () => {
+  it('no hace un problema de lo que pide coronar otra pieza: la app corona dama', async () => {
+    const p = con(['e2e4', 'e7e5', 'a2a3']);
+    const errores = await buscarErrores(p, (fen) => Promise.resolve([{ jugada: fen.includes(' w ') ? 'a7a8n' : 'x', puntos: fen.includes(' w ') ? 500 : 0 }]), () => undefined);
+    expect(errores).toEqual([]);
+  });
   const MATE = 9999;
   it('encuentra lo que costó la partida y lo convierte en un problema que se puede resolver', async () => {
     const avances: number[] = [];
     const errores = await buscarErrores(
       con(LOCO),
       (fen, variantes) => {
-        if (variantes === 1) return Promise.resolve([{ jugada: 'd8h4', puntos: fen.includes('6P1') ? MATE : 30 }]);
-        return Promise.resolve([{ jugada: 'e2e4', puntos: 40 }, { jugada: 'd2d4', puntos: 20 }, { jugada: 'h2h4', puntos: -200 }]);
+        if (variantes > 1) return Promise.resolve([{ jugada: 'e2e4', puntos: 40 }, { jugada: 'd2d4', puntos: 20 }, { jugada: 'h2h4', puntos: -200 }]);
+        return Promise.resolve([fen.includes(' w ') ? { jugada: 'e2e4', puntos: 40 } : { jugada: 'd8h4', puntos: fen.includes('6P1') ? MATE : 30 }]);
       },
       (x) => avances.push(x),
     );
@@ -74,7 +89,7 @@ describe('errores', () => {
     const ultima = fenDe(con(jugadas.slice(0, -1)));
     const errores = await buscarErrores(
       con(jugadas),
-      (fen, variantes) => Promise.resolve(variantes === 4 ? (fen === ultima ? opciones : []) : [{ jugada: 'x', puntos: despues }]),
+      (fen) => Promise.resolve(fen === ultima ? opciones : fen.includes(' w ') ? [] : [{ jugada: 'x', puntos: despues }]),
       () => undefined,
     );
     expect(errores.map((e) => e.motivo)).toEqual([motivo]);
@@ -85,9 +100,11 @@ describe('errores', () => {
     let i = -1;
     const errores = await buscarErrores(
       con(jugadas),
-      (_, variantes) => {
-        if (variantes === 4) i++;
-        return Promise.resolve([variantes === 4 ? { jugada: ['g1f3', 'b1c3', 'g1h3', 'g1f3', 'b1c3'][i] ?? '', puntos: i === 4 ? -900 : 0 } : { jugada: 'x', puntos: costes[i] ?? 0 }]);
+      (fen, variantes) => {
+        if (variantes > 1) return Promise.resolve([]);
+        const mia = fen.includes(' w ');
+        if (mia) i++;
+        return Promise.resolve([mia ? { jugada: ['g1f3', 'b1c3', 'g1h3', 'g1f3', 'b1c3'][i] ?? '', puntos: i === 4 ? -900 : 0 } : { jugada: 'x', puntos: costes[i] ?? 0 }]);
       },
       () => undefined,
     );

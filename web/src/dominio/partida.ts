@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import type { Ejercicio } from './ejercicio';
-import type { Candidata } from './rival';
+import { TODAS, type Candidata } from './rival';
 
 /** `jefe` es el número de mundo; en el modo infinito es null y `ronda` cuenta los rivales. */
 export interface Partida {
@@ -48,6 +48,8 @@ export function desenlace(p: Partida): Desenlace {
   return t.isDraw() ? 'tablas' : 'sigue';
 }
 
+export const sinUltima = (p: Partida): Partida => ({ ...p, jugadas: p.jugadas.slice(0, -1) });
+
 export const estaEnJaque = (fen: string): boolean => new Chess(fen).isCheck();
 
 export const esTuTurno = (p: Partida): boolean => (p.jugadas.length % 2 === 0 ? 'w' : 'b') === p.color;
@@ -73,11 +75,13 @@ export interface Descripcion {
   readonly hasta: string;
   readonly captura: boolean;
   readonly enroque: boolean;
+  /** La pieza en la que se convierte el peón. */
+  readonly corona?: string;
 }
 
 export function describir(fen: string, jugada: string): Descripcion {
   const j = new Chess(fen).move(partes(jugada));
-  return { pieza: j.piece, hasta: j.to, captura: j.captured !== undefined, enroque: j.san.startsWith('O-O') };
+  return { pieza: j.piece, hasta: j.to, captura: j.captured !== undefined, enroque: j.san.startsWith('O-O'), ...(j.promotion ? { corona: j.promotion } : {}) };
 }
 
 /** Por qué dolió: se explica con reglas, no con un modelo de lenguaje. */
@@ -119,6 +123,9 @@ function motivo(fen: string, jugada: string, mejor: string, antes: number, despu
   return new Chess(fen).move(partes(mejor)).captured ? 'captura-perdida' : 'otro';
 }
 
+/** La app corona siempre dama en los problemas, así que los que piden otra pieza no sirven. */
+const conDama = (j: string): boolean => (j[4] ?? 'q') === 'q';
+
 /** Busca tus tres errores que más costaron. `alAvanzar` recibe de 0 a 1. */
 export async function buscarErrores(p: Partida, analizar: Analizador, alAvanzar: (parte: number) => void): Promise<Fallo[]> {
   const t = new Chess();
@@ -130,30 +137,28 @@ export async function buscarErrores(p: Partida, analizar: Analizador, alAvanzar:
     const fen = t.fen();
     t.move(partes(jugada));
     if (!mia) continue;
-    const opciones = await analizar(fen, 4);
-    const mejor = opciones[0];
-    if (mejor && mejor.jugada !== jugada && mejor.puntos > PERDIDA) {
+    const [mejor] = await analizar(fen, 1);
+    if (mejor && mejor.jugada !== jugada && conDama(mejor.jugada) && mejor.puntos > PERDIDA) {
       const respuesta = t.isGameOver() ? [] : await analizar(t.fen(), 1);
       const despues = t.isCheckmate() ? MATE * 2 : -(respuesta[0]?.puntos ?? 0);
       const perdida = acotar(mejor.puntos) - acotar(despues);
       if (perdida >= ERROR) {
-        errores.push({
-          numero: Math.floor(i / 2) + 1,
-          fen,
-          previa: p.jugadas[i - 1]?.slice(0, 4) ?? '',
-          jugada,
-          mejor: mejor.jugada,
-          tambien: opciones.slice(1).flatMap((o) => (o.jugada !== jugada && mejor.puntos - o.puntos <= CASI_IGUAL ? [o.jugada] : [])),
-          perdida,
-          motivo: motivo(fen, jugada, mejor.jugada, mejor.puntos, despues),
-        });
+        errores.push({ numero: Math.floor(i / 2) + 1, fen, previa: p.jugadas[i - 1]?.slice(0, 4) ?? '', jugada, mejor: mejor.jugada, tambien: [], perdida, motivo: motivo(fen, jugada, mejor.jugada, mejor.puntos, despues) });
       }
     }
     alAvanzar(++vistas / mias);
   }
   // Si se pasó por alto lo mismo varias veces, cuenta una: la que más costó.
   const peores = errores.sort((a, b) => b.perdida - a.perdida);
-  return peores.filter((e, i) => peores.findIndex((x) => x.mejor === e.mejor) === i).slice(0, CUANTOS).sort((a, b) => a.numero - b.numero);
+  const elegidos = peores.filter((e, i) => peores.findIndex((x) => x.mejor === e.mejor) === i).slice(0, CUANTOS);
+  // Solo en los elegidos se miran todas las jugadas, para no rechazar en la revancha una igual de buena.
+  const completos: Fallo[] = [];
+  for (const e of elegidos) {
+    const todas = await analizar(e.fen, TODAS);
+    const suya = todas.find((o) => o.jugada === e.mejor)?.puntos ?? todas[0]?.puntos ?? 0;
+    completos.push({ ...e, tambien: todas.flatMap((o) => (o.jugada !== e.mejor && o.jugada !== e.jugada && conDama(o.jugada) && acotar(suya) - acotar(o.puntos) <= CASI_IGUAL ? [o.jugada] : [])) });
+  }
+  return completos.sort((a, b) => a.numero - b.numero);
 }
 
 /** Cada error se convierte en un problema: esta vez hay que encontrar la buena. */

@@ -1,5 +1,5 @@
 // Hace jugar a los rivales entre sí para comprobar que cada uno es más fuerte que el anterior.
-// Uso: node herramientas/medir-rivales.mjs [partidas por pareja] [primera pareja]
+// Uso: node herramientas/medir-rivales.mjs [partidas por pareja] [primera pareja], o «remates»
 import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -11,7 +11,7 @@ import { build } from 'vite';
 
 const dir = mkdtempSync(join(tmpdir(), 'rivales-'));
 await build({ configFile: false, logLevel: 'error', build: { outDir: dir, minify: false, lib: { entry: 'src/dominio/rival.ts', formats: ['es'], fileName: 'rival' } } });
-const { JEFES, elegirJugada, perfilInfinito } = await import(pathToFileURL(join(dir, 'rival.js')));
+const { JEFES, elegirJugada, perfilInfinito, comoMira } = await import(pathToFileURL(join(dir, 'rival.js')));
 
 function motor() {
   const p = spawn(process.execPath, [createRequire(import.meta.url).resolve('stockfish/bin/stockfish-19-lite-single.js')]);
@@ -59,14 +59,28 @@ async function mover(m, fen, perfil) {
     const t = await m.pedir(`setoption name MultiPV value 1\nsetoption name UCI_LimitStrength value true\nsetoption name UCI_Elo value ${perfil.elo}\nposition fen ${fen}\ngo movetime 40`, 'bestmove');
     return /bestmove (\S+)/.exec(t)[1];
   }
-  const t = await m.pedir(`setoption name UCI_LimitStrength value false\nsetoption name MultiPV value 80\nposition fen ${fen}\ngo depth ${perfil.profundidad}`, 'bestmove');
+  const mira = comoMira(fen, perfil);
+  const t = await m.pedir(`setoption name UCI_LimitStrength value false\nsetoption name MultiPV value ${mira.variantes}\nposition fen ${fen}\ngo depth ${mira.profundidad} movetime 5000`, 'bestmove');
   return elegirJugada(fen, leer(t), perfil, Math.random);
 }
 
-async function partida(m, blancas, negras) {
-  const t = new Chess();
+async function partida(m, blancas, negras, inicio) {
+  const t = new Chess(inicio);
   while (!t.isGameOver() && t.history().length < 240) t.move(await mover(m, t.fen(), t.turn() === 'w' ? blancas : negras));
   return t.isCheckmate() ? (t.turn() === 'w' ? 0 : 1) : 0.5;
+}
+
+if (process.argv[2] === 'remates') {
+  const m = motor();
+  await m.pedir('uci', 'uciok');
+  for (const [final, fen] of [['dama', '4k3/8/8/8/8/8/8/3QK3 w - - 0 1'], ['dama y torre', '4k3/8/8/8/8/8/8/R2QK3 w - - 0 1'], ['torre', '4k3/8/8/8/8/8/8/R3K3 w - - 0 1']])
+    for (const i of [0, 4, 7]) {
+      let g = 0;
+      for (let k = 0; k < 8; k++) if ((await partida(m, JEFES[i], JEFES[7], fen)) === 1) g++;
+      console.log(`Jefe ${i + 1} remata con ${final}: ${g} de 8`);
+    }
+  m.cerrar();
+  process.exit(0);
 }
 
 const n = Number(process.argv[2] ?? 20);

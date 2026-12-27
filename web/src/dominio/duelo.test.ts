@@ -15,8 +15,8 @@ describe('duelo', () => {
     expect(cerrarDuelo(p, contra(1), 'ganas')).toMatchObject({ jefesVencidos: [1], monedas: 200 });
     expect(mundoActual([{ numero: 1, ejercicios: [ej] }, { numero: 2, ejercicios: [ej] }], p)?.numero).toBe(2);
   });
-  it('perder o empatar no lo vence', () => {
-    for (const fin of ['pierdes', 'tablas'] as const) expect(cerrarDuelo(PROGRESO_VACIO, contra(1), fin)).toMatchObject({ jefesVencidos: [], monedas: 0, jugadas: 1 });
+  it('perder o empatar no lo vence, y solo perder deja algo por analizar', () => {
+    for (const fin of ['pierdes', 'tablas'] as const) expect(cerrarDuelo(PROGRESO_VACIO, contra(1), fin)).toMatchObject({ jefesVencidos: [], monedas: 0, jugadas: 1, derrota: fin === 'pierdes' ? contra(1) : null });
   });
   it('sigue la partida a medias y alterna los colores', () => {
     const uno = abrirDuelo(PROGRESO_VACIO, 1);
@@ -27,7 +27,10 @@ describe('duelo', () => {
   });
   it('tras perder hay que resolver los propios errores antes de volver', () => {
     const mundo = { numero: 1, ejercicios: [ej] };
-    const p = prepararRevancha({ ...PROGRESO_VACIO, resueltos: ['a'] }, [ej, { ...ej, id: 'b' }]);
+    const derrotado = cerrarDuelo({ ...PROGRESO_VACIO, resueltos: ['a'] }, contra(1), 'pierdes');
+    expect(estadoMundo(mundo, derrotado)).toBe('derrota');
+    expect(estadoMundo(mundo, prepararRevancha(derrotado, []))).toBe('jefe-listo');
+    const p = prepararRevancha(derrotado, [ej, { ...ej, id: 'b' }]);
     expect(estadoMundo(mundo, p)).toBe('revancha');
     const casi = superarRevancha(p, ej);
     expect(casi.revancha.map((e) => e.id)).toEqual(['b']);
@@ -42,6 +45,6 @@ describe('modo infinito', () => {
     expect(abrirDuelo(p, null).partida).toMatchObject({ jefe: null, ronda: 4 });
     expect(cerrarDuelo(p, contra(null, 4), 'tablas').seguidas).toBe(3);
     p = cerrarDuelo(p, contra(null, 4), 'pierdes');
-    expect(p).toMatchObject({ seguidas: 0, record: 3 });
+    expect(p).toMatchObject({ seguidas: 0, record: 3, derrota: null });
   });
 });

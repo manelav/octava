@@ -24,6 +24,8 @@ export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props
     ? { titulo: t.infinito, texto: t.infinitoDetalle(progreso.seguidas, progreso.record), boton: aMedias ? t.seguirPartida : t.jugarInfinito(progreso.seguidas + 1) }
     : estado === 'jefe-listo'
       ? { titulo: nombre(actual), texto: aMedias ? t.seguir(jefe) : t.listo(jefe), boton: aMedias ? t.seguirPartida : t.retar(jefe) }
+      : estado === 'derrota'
+        ? { titulo: nombre(actual), texto: t.porAnalizar(jefe), boton: t.verErrores }
       : estado === 'revancha'
         ? { titulo: nombre(actual), texto: t.prepara(progreso.revancha.length, jefe), boton: t.prepararRevancha }
         : { titulo: nombre(actual), texto: t.faltan(pendientes(actual, progreso).length, jefe), boton: t.entrenar };

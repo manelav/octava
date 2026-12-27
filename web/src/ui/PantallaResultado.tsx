@@ -21,6 +21,7 @@ const PROFUNDIDAD = 12;
 
 export function PantallaResultado({ partida, fin, rival, detalle, premio, motor, t, alAnalizar, alVolver }: Props) {
   const [avance, setAvance] = useState(0);
+  const [intento, setIntento] = useState(0);
   const [errores, setErrores] = useState<readonly Fallo[] | 'sin-analisis' | null>(null);
 
   useEffect(() => {
@@ -44,9 +45,9 @@ export function PantallaResultado({ partida, fin, rival, detalle, premio, motor,
     return () => {
       vigente = false;
     };
-    // Una partida acabada se analiza una sola vez.
+    // Una partida acabada se analiza una sola vez, salvo que se pida repetir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [intento]);
 
   return (
     <main className={`resultado ${fin}`}>
@@ -64,7 +65,19 @@ export function PantallaResultado({ partida, fin, rival, detalle, premio, motor,
             <progress max={1} value={avance} aria-label={t.duelo.analiza} />
           </>
         ) : errores === 'sin-analisis' ? (
-          <p>{t.duelo.sinAnalisis}</p>
+          <>
+            <p>{t.duelo.sinAnalisis}</p>
+            <button
+              type="button"
+              className="secundario"
+              onClick={() => {
+                setErrores(null);
+                setIntento(intento + 1);
+              }}
+            >
+              {t.duelo.reintentar}
+            </button>
+          </>
         ) : errores.length === 0 ? (
           <p>{t.duelo.limpia}</p>
         ) : (

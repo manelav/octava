@@ -3,6 +3,8 @@ import type { Candidata } from '../dominio/rival';
 
 const MATE = 10_000;
 const PACIENCIA = 20_000;
+/** En un móvil lento se responde con lo que se haya visto hasta aquí. */
+const TIEMPO = 5000;
 /** Lo publica vite.config.ts, con su .wasm al lado. */
 const CODIGO = `${import.meta.env.BASE_URL}motor/stockfish.js`;
 
@@ -54,7 +56,7 @@ export function crearMotor(crearHilo: () => Worker = () => new Worker(CODIGO)): 
 
   return {
     analizar(fen, profundidad, variantes) {
-      const turno = cola.then(() => pedir([`setoption name MultiPV value ${String(variantes)}`, `position fen ${fen}`, `go depth ${String(profundidad)}`]));
+      const turno = cola.then(() => pedir([`setoption name MultiPV value ${String(variantes)}`, `position fen ${fen}`, `go depth ${String(profundidad)} movetime ${String(TIEMPO)}`]));
       cola = turno.catch(() => undefined);
       return turno.then(leerAnalisis);
     },

@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
-import { JEFES, elegirJugada, perfilInfinito, type Gusto } from './rival';
+import { JEFES, comoMira, elegirJugada, perfilInfinito, type Gusto } from './rival';
 
 const INICIO = new Chess().fen();
 /** Azar repetible. */
@@ -35,6 +35,23 @@ describe('elegirJugada', () => {
   ])('a igualdad, el gusto «%s» se nota', (gusto, fen, suya, otra) => {
     expect(veces(fen, [{ jugada: suya, puntos: 0 }, { jugada: otra, puntos: 0 }], 100, gusto, suya)).toBeGreaterThan(0.55);
   });
+  it('con el mate en la mano, La Dama lo da y prefiere el más corto', () => {
+    const fen = '7k/8/5K2/8/8/8/8/Q7 w - - 0 1';
+    const dama = JEFES[7];
+    if (!dama) throw new Error('Falta La Dama');
+    const azar = dados(3);
+    const opciones = [{ jugada: 'a1a2', puntos: 5000 }, { jugada: 'a1a8', puntos: 9990 }, { jugada: 'a1h1', puntos: 9999 }, { jugada: 'a1b1', puntos: 4000 }];
+    let n = 0;
+    for (let i = 0; i < 100; i++) if (elegirJugada(fen, opciones, dama, azar) === 'a1h1') n++;
+    expect(n).toBeGreaterThan(95);
+  });
+  it('mira más lejos cuando quedan pocas piezas', () => {
+    const pau = { profundidad: 2, despiste: 330, gusto: 'peones' } as const;
+    const final = '7k/8/5K2/8/8/8/8/Q7 w - - 0 1';
+    expect(comoMira(INICIO, pau)).toEqual({ profundidad: 2, variantes: 100 });
+    expect(comoMira(final, pau)).toEqual({ profundidad: 12, variantes: 4 });
+    expect(comoMira(final, { ...pau, despiste: 0 }).variantes).toBe(1);
+  });
   it('nunca inventa: ignora lo ilegal y no elige si no hay nada', () => {
     expect(elegirJugada(INICIO, [{ jugada: 'e2e5', puntos: 900 }, { jugada: 'e2e4', puntos: 0 }], { profundidad: 1, despiste: 0, gusto: 'ninguno' }, dados(1))).toBe('e2e4');
     expect(elegirJugada(INICIO, [], { profundidad: 1, despiste: 0, gusto: 'ninguno' }, dados(1))).toBeUndefined();
@@ -49,5 +66,5 @@ it('cada jefe se despista menos que el anterior', () => {
 it('el modo infinito nunca deja de subir hasta el motor entero', () => {
   const rondas = [1, 2, 5, 10, 20, 40].map(perfilInfinito);
   for (const [i, r] of rondas.entries()) if (i > 0) expect(r.despiste).toBeLessThan(rondas[i - 1]?.despiste ?? 0);
-  expect(perfilInfinito(40)).toMatchObject({ despiste: 0, profundidad: 16 });
+  expect(perfilInfinito(40)).toMatchObject({ despiste: 0, profundidad: 14 });
 });

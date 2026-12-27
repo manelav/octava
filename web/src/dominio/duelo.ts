@@ -23,10 +23,12 @@ export function cerrarDuelo(p: Progreso, partida: Partida, fin: Exclude<Desenlac
     const seguidas = fin === 'ganas' ? p.seguidas + 1 : 0;
     return { ...base, seguidas, record: Math.max(p.record, seguidas) };
   }
-  if (fin !== 'ganas' || p.jefesVencidos.includes(partida.jefe)) return base;
+  // Se guarda para analizarla aunque se cierre la app: de ella salen los problemas de la revancha.
+  if (fin === 'pierdes') return { ...base, derrota: partida };
+  if (fin === 'tablas' || p.jefesVencidos.includes(partida.jefe)) return base;
   return { ...base, jefesVencidos: [...p.jefesVencidos, partida.jefe], monedas: p.monedas + PREMIO_JEFE };
 }
 
-export const prepararRevancha = (p: Progreso, problemas: readonly Ejercicio[]): Progreso => ({ ...p, revancha: problemas });
+export const prepararRevancha = (p: Progreso, problemas: readonly Ejercicio[]): Progreso => ({ ...p, derrota: null, revancha: problemas });
 
 export const superarRevancha = (p: Progreso, e: Ejercicio): Progreso => ({ ...p, revancha: p.revancha.filter((x) => x.id !== e.id) });

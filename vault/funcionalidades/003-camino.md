@@ -47,21 +47,26 @@ La partida y la revancha guardadas se rehacen al leerlas: si no son legales, se 
 
 Cada rival ve todas las jugadas valoradas por Stockfish a poca profundidad y elige con un **despiste**: un error al azar en la valoración, mayor cuanto más flojo es. Además prefiere un tipo de jugada, que le da carácter. Se ajusta en `web/src/dominio/rival.ts` y se mide con `node herramientas/medir-rivales.mjs`.
 
-| Emparejamiento | Puntos del primero | Partidas |
-|---|---|---|
-| Pau contra jugadas al azar | 75 % | 16 |
-| Lola contra Pau | 62 % | 30 |
-| Nuria contra Lola | 60 % | 30 |
-| Blas contra Nuria | 60 % | 30 |
-| Greta contra Blas | 72 % | 30 |
-| Teo contra Greta | 69 % | 16 |
-| Inés contra Teo | 56 % | 16 |
-| La Dama contra Inés | 66 % | 16 |
-| La Dama contra Stockfish limitado a 1320 | 81 % | 16 |
+| Emparejamiento (16 partidas cada uno) | Puntos del primero |
+|---|---|
+| Pau contra uno que mueve al azar | 100 % |
+| Lola contra Pau | 66 % |
+| Nuria contra Lola | 81 % |
+| Blas contra Nuria | 88 % |
+| Greta contra Blas | 66 % |
+| Teo contra Greta | 88 % |
+| Inés contra Teo | 72 % |
+| La Dama contra Inés | 94 % |
+| La Dama contra Stockfish limitado a 1320 | 100 % |
+
+Con dama contra rey rematan las 8 de 8 partidas Pau, Greta y La Dama (`medir-rivales.mjs remates`).
 
 Son pocas partidas: sirven para ver que la escalera sube, no para poner un nivel exacto. **Falta ajustarlo jugando personas.**
 
 ## Qué pasó
+
+- La revisión de un agente que no había visto el código encontró dos fallos que bloqueaban y que las 87 pruebas no veían: la revancha se podía saltar con la flecha de volver, y una pista que llegaba tarde borraba jugadas. También que los jefes no sabían rematar y que la revancha rechazaba jugadas igual de buenas. Está corregido, cada cosa con su prueba.
+- Queda para después: si se abren dos pestañas a la vez, gana la última que guarda.
 
 - El motor no arrancaba a partir de la segunda visita, con el modo sin conexión activo. Las pruebas usaban un motor simulado y no lo vieron; salió al jugar en un navegador. Está en [[2026-12-27-motor-sin-conexion]].
 - Se hizo en una sola PR en vez de cuatro: las piezas no servían por separado.

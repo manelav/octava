@@ -15,6 +15,8 @@ const es = {
   retar: (jefe: string) => `Retar a ${jefe}`,
   seguirPartida: 'Seguir la partida',
   prepararRevancha: 'Preparar la revancha',
+  porAnalizar: (jefe: string) => `Mira en qué fallaste contra ${jefe} antes de volver a retarlo.`,
+  verErrores: 'Ver mis errores',
   infinito: 'Modo infinito',
   infinitoDetalle: (seguidas: number, record: number) => `Una sola vida y cada rival juega mejor. Llevas ${String(seguidas)}. Tu récord: ${String(record)}.`,
   jugarInfinito: (n: number) => `Jugar contra el rival ${String(n)}`,
@@ -95,6 +97,8 @@ const es = {
       'La Dama casi no se equivoca, y aquí no hay ayudas. Piensa cada jugada.',
     ],
     tuTurno: 'Te toca.',
+    haJugado: (rival: string, jugada: string) => `${rival} ha jugado ${jugada}.`,
+    esLaPista: (jugada: string) => `Pista: ${jugada}.`,
     piensa: (rival: string) => `${rival} está pensando…`,
     jaque: 'Jaque. Protege a tu rey.',
     pista: (n: number) => `Pista (${String(n)})`,
@@ -133,9 +137,10 @@ const es = {
   },
   contar: (d: Descripcion): string => {
     const nombres: PorTema = { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' };
-    return d.enroque ? 'el enroque' : `${nombres[d.pieza] ?? ''} ${d.captura ? 'captura en' : 'a'} ${d.hasta}`;
+    return d.enroque ? 'el enroque' : `${nombres[d.pieza] ?? ''} ${d.captura ? 'captura en' : 'a'} ${d.hasta}${d.corona ? ` y corona ${nombres[d.corona] ?? ''}` : ''}`;
   },
   vacia: 'vacía',
+  posible: 'puedes mover aquí',
   tablero: 'Tablero',
 };
 
@@ -150,6 +155,8 @@ const en: typeof es = {
   retar: (jefe) => `Challenge ${jefe}`,
   seguirPartida: 'Resume the game',
   prepararRevancha: 'Prepare the rematch',
+  porAnalizar: (jefe) => `See where you slipped against ${jefe} before you challenge again.`,
+  verErrores: 'See my mistakes',
   infinito: 'Endless mode',
   infinitoDetalle: (seguidas, record) => `One life, and every rival plays better. You have beaten ${String(seguidas)}. Your best: ${String(record)}.`,
   jugarInfinito: (n) => `Play rival ${String(n)}`,
@@ -230,6 +237,8 @@ const en: typeof es = {
       'The Queen hardly ever slips, and there is no help here. Think about every move.',
     ],
     tuTurno: 'Your turn.',
+    haJugado: (rival, jugada) => `${rival} played ${jugada}.`,
+    esLaPista: (jugada) => `Hint: ${jugada}.`,
     piensa: (rival) => `${rival} is thinking…`,
     jaque: 'Check. Protect your king.',
     pista: (n) => `Hint (${String(n)})`,
@@ -267,9 +276,10 @@ const en: typeof es = {
   },
   contar: (d) => {
     const nombres: PorTema = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-    return d.enroque ? 'castling' : `${nombres[d.pieza] ?? ''} ${d.captura ? 'takes on' : 'to'} ${d.hasta}`;
+    return d.enroque ? 'castling' : `${nombres[d.pieza] ?? ''} ${d.captura ? 'takes on' : 'to'} ${d.hasta}${d.corona ? `, promoting to ${nombres[d.corona] ?? ''}` : ''}`;
   },
   vacia: 'empty',
+  posible: 'you can move here',
   tablero: 'Board',
 };
 

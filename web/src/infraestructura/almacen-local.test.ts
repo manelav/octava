@@ -17,6 +17,7 @@ describe('almacén local', () => {
       repasos: [{ id: 'a', vuelta: 1, toca: '2027-01-04' }],
       dia: '2026-12-31',
       partida: { jefe: 2, ronda: 0, color: 'b', jugadas: ['e2e4', 'e7e5'], pistas: 1, deshacer: 0 },
+      derrota: { jefe: 1, ronda: 0, color: 'w', jugadas: ['e2e4'], pistas: 0, deshacer: 0 },
       revancha: [{ id: 'tuyo-1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', previa: '', solucion: ['e2e4'], tambien: ['d2d4'], nivel: 700, tema: 'tuyo' }],
       jugadas: 4,
       seguidas: 0,

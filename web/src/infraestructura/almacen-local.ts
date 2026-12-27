@@ -51,6 +51,7 @@ export const almacenLocal: AlmacenProgreso = {
         repasos: lista(d.repasos, repaso),
         dia: fecha(d.dia) ? d.dia : null,
         partida: partida(d.partida) ? d.partida : null,
+        derrota: partida(d.derrota) ? d.derrota : null,
         revancha: lista(d.revancha, problema),
         jugadas: entero(d.jugadas) ? d.jugadas : 0,
         seguidas: entero(d.seguidas) ? d.seguidas : 0,

@@ -18,6 +18,8 @@ export interface Progreso {
   readonly dia: string | null;
   /** La partida a medias, para seguirla al volver a abrir la app. */
   readonly partida: Partida | null;
+  /** Una derrota contra un jefe que aún no se ha analizado. */
+  readonly derrota: Partida | null;
   /** Problemas de tus errores que hay que resolver antes de repetir contra el jefe. */
   readonly revancha: readonly Ejercicio[];
   /** Partidas acabadas: decide con qué color te toca. */
@@ -28,4 +30,4 @@ export interface Progreso {
 }
 
 export const NIVEL_INICIAL = 600;
-export const PROGRESO_VACIO: Progreso = { resueltos: [], jefesVencidos: [], nivel: NIVEL_INICIAL, monedas: 0, repasos: [], dia: null, partida: null, revancha: [], jugadas: 0, seguidas: 0, record: 0 };
+export const PROGRESO_VACIO: Progreso = { resueltos: [], jefesVencidos: [], nivel: NIVEL_INICIAL, monedas: 0, repasos: [], dia: null, partida: null, derrota: null, revancha: [], jugadas: 0, seguidas: 0, record: 0 };

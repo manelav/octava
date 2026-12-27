@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Motor } from '../aplicacion/motor';
-import { deshacer, desenlace, estaEnJaque, esTuTurno, fenDe, mover, pideCoronar, puedeDeshacer, type Desenlace, type Partida } from '../dominio/partida';
-import { elegirJugada, type Perfil } from '../dominio/rival';
+import { describir, deshacer, desenlace, estaEnJaque, esTuTurno, fenDe, mover, sinUltima, pideCoronar, puedeDeshacer, type Desenlace, type Partida } from '../dominio/partida';
+import { comoMira, elegirJugada, type Perfil } from '../dominio/rival';
 import { Cabecera } from './Cabecera';
 import { Pieza } from './Pieza';
 import { Retrato } from './Retrato';
@@ -21,8 +21,6 @@ interface Props {
 }
 
 const PROFUNDIDAD_PISTA = 12;
-/** Más jugadas de las que hay en cualquier posición normal. */
-const TODAS = 100;
 /** Para que se vea la jugada del rival en vez de aparecer de golpe. */
 const PAUSA = 450;
 
@@ -32,9 +30,19 @@ export function PantallaDuelo({ partida, perfil, rival, saludo, motor, t, alJuga
   const [corona, setCorona] = useState<string | null>(null);
   const [rindiendose, setRindiendose] = useState(false);
   const [fallo, setFallo] = useState(false);
+  const enPantalla = useRef(true);
+  useEffect(() => {
+    enPantalla.current = true;
+    return () => {
+      enPantalla.current = false;
+    };
+  }, []);
   const fen = fenDe(partida);
   const miTurno = esTuTurno(partida);
   const enJaque = miTurno && estaEnJaque(fen);
+
+  const suJugada = partida.jugadas.length > 1 ? partida.jugadas.at(-1) : undefined;
+  const respondio = miTurno && suJugada ? describir(fenDe(sinUltima(partida)), suJugada) : null;
 
   const avanzar = (nueva: Partida) => {
     setPista(null);
@@ -47,8 +55,9 @@ export function PantallaDuelo({ partida, perfil, rival, saludo, motor, t, alJuga
     if (miTurno || fallo) return;
     let vigente = true;
     const pensar = async () => {
+      const mira = comoMira(fen, perfil);
       try {
-        const [candidatas] = await Promise.all([motor.analizar(fen, perfil.profundidad, TODAS), new Promise((ok) => setTimeout(ok, PAUSA))]);
+        const [candidatas] = await Promise.all([motor.analizar(fen, mira.profundidad, mira.variantes), new Promise((ok) => setTimeout(ok, PAUSA))]);
         if (!vigente) return;
         const jugada = elegirJugada(fen, candidatas, perfil, Math.random);
         const nueva = jugada === undefined ? null : mover(partida, jugada);
@@ -75,21 +84,20 @@ export function PantallaDuelo({ partida, perfil, rival, saludo, motor, t, alJuga
     if (nueva) avanzar(nueva);
   };
   const pedirPista = async () => {
+    // Se cobra al pedirla: si se guardara al llegar, pisaría lo que se haya jugado mientras tanto.
     setBuscando(true);
-    try {
-      const [mejor] = await motor.analizar(fen, PROFUNDIDAD_PISTA, 1);
-      if (mejor) {
-        setPista(mejor.jugada);
-        alJugar({ ...partida, pistas: partida.pistas - 1 });
-      }
-    } catch {
+    alJugar({ ...partida, pistas: partida.pistas - 1 });
+    const [mejor] = await motor.analizar(fen, PROFUNDIDAD_PISTA, 1).catch(() => []);
+    if (!enPantalla.current) return;
+    setBuscando(false);
+    if (mejor) setPista(mejor.jugada);
+    else {
+      alJugar(partida);
       setFallo(true);
-    } finally {
-      setBuscando(false);
     }
   };
 
-  const estado = fallo ? t.duelo.sinMotor : corona ? t.duelo.corona : rindiendose ? t.duelo.seguro : !miTurno ? t.duelo.piensa(rival) : enJaque ? t.duelo.jaque : partida.jugadas.length < 2 ? saludo : t.duelo.tuTurno;
+  const estado = fallo ? t.duelo.sinMotor : corona ? t.duelo.corona : rindiendose ? t.duelo.seguro : !miTurno ? t.duelo.piensa(rival) : pista ? t.duelo.esLaPista(t.contar(describir(fen, pista))) : respondio ? `${t.duelo.haJugado(rival, t.contar(respondio))} ${enJaque ? t.duelo.jaque : t.duelo.tuTurno}` : saludo;
 
   return (
     <main className="ejercicio duelo">

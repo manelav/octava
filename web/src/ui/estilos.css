@@ -67,7 +67,7 @@ progress::-webkit-progress-value { background: var(--azul); }
 progress::-moz-progress-bar { background: var(--azul); }
 .tablero { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 14px; overflow: hidden; touch-action: manipulation; }
 .casilla { aspect-ratio: 1; position: relative; }
-.casilla:disabled { cursor: default; }
+.casilla[aria-disabled='true'] { cursor: default; }
 .casilla:focus-visible { outline-offset: -3px; z-index: 1; }
 .clara { background: var(--casilla-clara); }
 .oscura { background: var(--casilla-oscura); }
