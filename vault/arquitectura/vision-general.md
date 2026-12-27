@@ -16,14 +16,14 @@ resumen: Web en React con el ajedrez dentro del navegador; el servidor en Spring
 
 | Capa | Qué contiene | Puede usar |
 |---|---|---|
-| `dominio` | Reglas del camino y de los ejercicios. Sin React ni navegador | Nada, salvo `chess.js` |
+| `dominio` | Reglas del camino, los ejercicios, las partidas y los rivales. Sin React ni navegador | Nada, salvo `chess.js` |
 | `contenido` | Mundos y problemas de Lichess, generados por `web/herramientas` | `dominio` |
 | `aplicacion` | Contratos con el exterior | `dominio` |
-| `infraestructura` | Guardado local; después, motor y servidor | `dominio`, `aplicacion` |
+| `infraestructura` | Guardado local y motor Stockfish en un hilo aparte; después, servidor | `dominio`, `aplicacion` |
 | `ui` | Pantallas, piezas y textos | `dominio`, `aplicacion`, `contenido` |
 
 `main.tsx` une las piezas. Las reglas están en `andamio.json` y se comprueban solas.
 
 ## Datos y confianza
 
-Hoy solo se guarda el progreso (problemas, nivel, monedas y repasos), en el dispositivo. Lo que se lee de ahí se valida, porque cualquiera puede cambiarlo. Cuando haya cuentas, el servidor no podrá fiarse de las monedas que diga el navegador.
+Hoy solo se guarda el progreso (problemas, nivel, monedas, repasos y partida a medias), en el dispositivo. Lo que se lee de ahí se valida, porque cualquiera puede cambiarlo. Cuando haya cuentas, el servidor no podrá fiarse de las monedas que diga el navegador.

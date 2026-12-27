@@ -24,3 +24,5 @@ Este proyecto usa Andamio. La memoria está en `vault/` y las reglas que se comp
 - Cada texto va en los dos idiomas en `web/src/ui/textos.ts`.
 - `glob` está fijado en `web/package.json` porque la versión que trae el generador del modo sin conexión tiene fallos conocidos.
 - Los colores salen de las variables de `web/src/ui/estilos.css`.
+- El motor se publica en `/motor` desde `web/vite.config.ts`. Si lo tocas, pruébalo en un navegador, en la segunda visita y sin conexión.
+- Lo fuerte que juega cada jefe está en `web/src/dominio/rival.ts`. Tras cambiarlo, mide con `medir-rivales.mjs`.

@@ -2,7 +2,7 @@
 
 Learn chess from pawn to queen. Climb eight worlds, train with puzzles and beat a boss at the end of each one. Standard chess rules, no online games, no real money.
 
-**Status:** in progress. Playable today: 80 puzzles across eight worlds, a daily puzzle, 1,770 practice puzzles matched to your level, and spaced review of the ones you miss. Only the first world is open, because boss games are not built yet. Openings and cosmetics are designed too.
+**Status:** in progress. Playable today: eight worlds with puzzles and a boss each, analysis of your mistakes, rematches built from them, an endless mode, a daily puzzle and practice at your level. Openings and cosmetics come next.
 
 ## Run it
 
@@ -30,4 +30,4 @@ Design notes and decisions, in Spanish, are in [`vault/`](vault/00-inicio.md).
 
 ## License
 
-GPL-3.0. Puzzles come from the [Lichess database](https://database.lichess.org/#puzzles) (CC0). The Stockfish engine (GPL-3.0) is planned for boss games.
+GPL-3.0. Puzzles come from the [Lichess database](https://database.lichess.org/#puzzles) (CC0). Bosses and analysis run on [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 (GPL-3.0), unmodified, inside your browser.
