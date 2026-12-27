@@ -53,7 +53,7 @@ export function PantallaResultado({ partida, fin, rival, detalle, premio, motor,
       <Cabecera t={t} alVolver={alVolver} />
       <section className="cartel">
         <Retrato jefe={partida.jefe} />
-        <h1>{fin === 'tablas' ? t.duelo.tablas : t.duelo[fin](rival)}</h1>
+        <h1>{fin === 'ganas' ? t.duelo.ganas(rival) : fin === 'pierdes' ? t.duelo.pierdes(rival) : t.duelo.tablas}</h1>
         {premio > 0 && <strong className="premio">{t.premio(premio)}</strong>}
         <p>{detalle}</p>
       </section>
