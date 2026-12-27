@@ -18,7 +18,8 @@ Este proyecto usa Andamio. La memoria está en `vault/` y las reglas que se comp
 
 ## Lo que no se ve en el código
 
-- Los nombres de los jefes y los tres problemas de `contenido/` son de muestra.
+- `mundos.json` y `libres.json` se generan con `web/herramientas/extraer-problemas.mjs`. No se editan a mano.
+- Los nombres de los jefes son provisionales.
 - Toda jugada y todo problema se valida con `chess.js`. No escribas posiciones «a ojo»: la prueba de contenido las comprueba.
 - Cada texto va en los dos idiomas en `web/src/ui/textos.ts`.
 - `glob` está fijado en `web/package.json` porque la versión que trae el generador del modo sin conexión tiene fallos conocidos.
