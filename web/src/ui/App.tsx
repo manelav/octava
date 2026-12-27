@@ -3,6 +3,7 @@ import type { AlmacenProgreso, Hoy } from '../aplicacion/almacen';
 import type { Motor } from '../aplicacion/motor';
 import { COSMETICOS, buscarAspecto, type Aspecto } from '../contenido/cosmeticos';
 import { MUNDOS, cargarLibres } from '../contenido/mundos';
+import { aprender, estadoLinea, type Linea } from '../dominio/apertura';
 import { cobrarCaballo } from '../dominio/caballo';
 import { estadoMundo, mundoActual, pendientes } from '../dominio/camino';
 import { abrirDuelo, cerrarDuelo, guardarJugada, prepararRevancha, superarRevancha } from '../dominio/duelo';
@@ -15,10 +16,12 @@ import { poner, tirar } from '../dominio/recompensas';
 import { JEFES, perfilInfinito } from '../dominio/rival';
 import { Cabecera } from './Cabecera';
 import { Camino } from './Camino';
+import { PantallaAperturas } from './PantallaAperturas';
 import { PantallaCaballo } from './PantallaCaballo';
 import { PantallaColeccion } from './PantallaColeccion';
 import { PantallaDuelo } from './PantallaDuelo';
 import { PantallaEjercicio } from './PantallaEjercicio';
+import { PantallaLinea } from './PantallaLinea';
 import { PantallaResultado } from './PantallaResultado';
 import { DibujoPuesto } from './Pieza';
 import { puesto, variablesDe } from './aspecto';
@@ -35,7 +38,7 @@ interface Tanda {
 
 type Fin = Exclude<Desenlace, 'sigue'>;
 
-type Vista = { tipo: 'camino' } | { tipo: 'coleccion' } | { tipo: 'caballo' } | { tipo: 'duelo' } | { tipo: 'resultado'; partida: Partida; fin: Fin; premio: number } | { tipo: 'cargando' } | { tipo: 'aviso'; texto: string } | { tipo: 'tanda'; tanda: Tanda };
+type Vista = { tipo: 'camino' } | { tipo: 'coleccion' } | { tipo: 'caballo' } | { tipo: 'aperturas' } | { tipo: 'linea'; linea: Linea; sabida: boolean } | { tipo: 'duelo' } | { tipo: 'resultado'; partida: Partida; fin: Fin; premio: number } | { tipo: 'cargando' } | { tipo: 'aviso'; texto: string } | { tipo: 'tanda'; tanda: Tanda };
 
 const CAMINO: Vista = { tipo: 'camino' };
 
@@ -136,7 +139,7 @@ function Pantallas({ almacen, motor, hoy, idioma, progreso, setProgreso }: Props
         t={t}
         alContinuar={continuar}
         alAbrir={(que) => {
-          if (que === 'coleccion' || que === 'caballo') setVista({ tipo: que });
+          if (que === 'coleccion' || que === 'caballo' || que === 'aperturas') setVista({ tipo: que });
           else void abrir(que);
         }}
       />
@@ -161,6 +164,40 @@ function Pantallas({ almacen, motor, hoy, idioma, progreso, setProgreso }: Props
     );
   }
   if (vista.tipo === 'caballo') return <PantallaCaballo yaCobrado={progreso.caballo.dia === hoy()} record={progreso.caballo.record} t={t} hoy={hoy} alAcabar={cobrar} alVolver={volver} />;
+  if (vista.tipo === 'aperturas') {
+    return (
+      <PantallaAperturas
+        progreso={progreso}
+        hoy={hoy()}
+        t={t}
+        alAbrir={(linea) => {
+          setVista({ tipo: 'linea', linea, sabida: estadoLinea(progreso, linea.id, hoy()) !== 'nueva' });
+        }}
+        alVolver={volver}
+      />
+    );
+  }
+  if (vista.tipo === 'linea') {
+    const { linea, sabida } = vista;
+    return (
+      <PantallaLinea
+        linea={linea}
+        sabida={sabida}
+        t={t}
+        alFallar={() => {
+          guardar(aprender(progreso, linea, false, hoy()));
+        }}
+        alAcabar={(limpia) => {
+          const nuevo = practicar(aprender(progreso, linea, limpia, hoy()), hoy());
+          guardar(nuevo);
+          return nuevo.monedas - progreso.monedas;
+        }}
+        alVolver={() => {
+          setVista({ tipo: 'aperturas' });
+        }}
+      />
+    );
+  }
   const nombreRival = (p: Partida) => (p.jefe === null ? t.duelo.rivalInfinito(p.ronda) : (t.jefes[p.jefe - 1] ?? ''));
   if (vista.tipo === 'duelo') {
     const { partida } = progreso;

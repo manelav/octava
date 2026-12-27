@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AlmacenProgreso } from '../aplicacion/almacen';
 import type { Motor } from '../aplicacion/motor';
 import { COSMETICOS } from '../contenido/cosmeticos';
+import { LINEAS } from '../contenido/aperturas';
 import * as contenido from '../contenido/mundos';
 import { empezar, jugar, type Ejercicio } from '../dominio/ejercicio';
 import { problemaDelDia } from '../dominio/practica';
@@ -466,4 +467,86 @@ describe('minijuego', () => {
 
 it('elige idioma según el navegador', () => {
   expect([idiomaInicial('es-ES'), idiomaInicial('ca'), idiomaInicial('fr')]).toEqual(['es', 'es', 'en']);
+});
+
+describe('aperturas', () => {
+  const jugarLa = async (id: string) => {
+    const l = LINEAS.find((x) => x.id === id);
+    for (const [i, j] of (l?.jugadas ?? []).entries()) {
+      if ((i % 2 === 0) !== (l?.color === 'w')) continue;
+      await casilla(j.slice(0, 2));
+      await casilla(j.slice(2, 4));
+    }
+  };
+
+  it('se aprende con ayuda, luego sin ella, y entonces cuenta', async () => {
+    const guardado = abrir();
+    await tocar(/^Aperturas Sabes 0 de 9/);
+    await tocar(/^La tranquila/);
+    expect(screen.getByText('Tú, peón a e4.')).toBeInTheDocument();
+    expect(screen.getByText(/Ocupas el centro/)).toBeInTheDocument();
+    await jugarLa('italiana-tranquila');
+    expect(guardado().monedas).toBe(0);
+    expect(boton(/^Hacerla sin ayuda/)).toHaveFocus();
+    await tocar(/^Hacerla sin ayuda/);
+    expect(screen.queryByText('Tú, peón a e4.')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'La tranquila' })).toHaveFocus();
+    await jugarLa('italiana-tranquila');
+    expect(screen.getByText('+20 monedas')).toBeInTheDocument();
+    expect(guardado()).toMatchObject({ monedas: 20, aperturas: [{ id: 'italiana-tranquila', vuelta: 0, toca: '2027-01-01' }], racha: { dias: 1, ultimo: HOY } });
+    await tocar(/^Ver las líneas/);
+    expect(boton(/^La tranquila.*Sabida/)).toBeInTheDocument();
+  });
+
+  it('con negras el tablero se gira y el rival ya ha movido', async () => {
+    abrir();
+    await tocar(/^Aperturas/);
+    await tocar(/^Parar el mate del pastor/);
+    expect(screen.getByText(/El rival juega peón a e4/)).toBeInTheDocument();
+    expect(boton(/^h1, /).compareDocumentPosition(boton(/^a8, /))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('un fallo no se cobra; al segundo, enseña la jugada', async () => {
+    const guardado = abrir({ aperturas: [{ id: 'italiana-tranquila', vuelta: 2, toca: HOY }] });
+    await tocar(/^Aperturas 1 para repasar hoy/);
+    await tocar(/^La tranquila.*Toca repasar/);
+    for (const mostrada of [false, true]) {
+      await casilla('d2');
+      await casilla('d4');
+      expect(screen.getByRole('status')).toHaveTextContent('esta línea sigue por otro lado');
+      expect(screen.queryByText(/Toca peón a e4/) !== null).toBe(mostrada);
+    }
+    await jugarLa('italiana-tranquila');
+    expect(screen.getByText(/con 2 fallos/)).toBeInTheDocument();
+    expect(guardado()).toMatchObject({ monedas: 0, aperturas: [{ vuelta: 0, toca: '2027-01-01' }] });
+    await tocar(/^Verla otra vez/);
+    expect(screen.getByText('Tú, peón a e4.')).toBeInTheDocument();
+  });
+
+  it('el fallo de un repaso cuenta aunque se salga a medias', async () => {
+    const guardado = abrir({ aperturas: [{ id: 'italiana-tranquila', vuelta: 2, toca: HOY }] });
+    await tocar(/^Aperturas/);
+    await tocar(/^La tranquila/);
+    await casilla('d2');
+    await casilla('d4');
+    await tocar(/^Volver/);
+    expect(guardado().aperturas).toEqual([{ id: 'italiana-tranquila', vuelta: 0, toca: '2027-01-01' }]);
+  });
+
+  it('una línea nueva con fallos no paga hasta que sale limpia', async () => {
+    const guardado = abrir();
+    await tocar(/^Aperturas/);
+    await tocar(/^La tranquila/);
+    expect(enCasilla('e4')).toHaveClass('marcada');
+    await jugarLa('italiana-tranquila');
+    await tocar(/^Hacerla sin ayuda/);
+    expect(enCasilla('e4')).not.toHaveClass('marcada');
+    await casilla('d2');
+    await casilla('d4');
+    await jugarLa('italiana-tranquila');
+    expect(guardado()).toMatchObject({ monedas: 0, aperturas: [] });
+    await tocar(/^Repetirla/);
+    await jugarLa('italiana-tranquila');
+    expect(guardado()).toMatchObject({ monedas: 20, aperturas: [{ vuelta: 0 }] });
+  });
 });

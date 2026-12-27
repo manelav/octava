@@ -1,3 +1,5 @@
+import { LINEAS } from '../contenido/aperturas';
+import { estadoLinea, tocanHoy } from '../dominio/apertura';
 import { estadoMundo, mundoActual, pendientes, type Mundo } from '../dominio/camino';
 import { paraHoy } from '../dominio/practica';
 import type { Progreso } from '../dominio/progreso';
@@ -11,7 +13,7 @@ interface Props {
   hoy: string;
   t: Textos;
   alContinuar: () => void;
-  alAbrir: (que: 'dia' | 'libre' | 'repaso' | 'caballo' | 'coleccion') => void;
+  alAbrir: (que: 'dia' | 'libre' | 'repaso' | 'caballo' | 'coleccion' | 'aperturas') => void;
 }
 
 export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props) {
@@ -31,12 +33,15 @@ export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props
         ? { titulo: nombre(actual), texto: t.prepara(progreso.revancha.length, jefe), boton: t.prepararRevancha }
         : { titulo: nombre(actual), texto: t.faltan(pendientes(actual, progreso).length, jefe), boton: t.entrenar };
   const repasos = paraHoy(progreso, hoy).length;
+  const lineas = tocanHoy(progreso, LINEAS, hoy);
+  const sabidas = LINEAS.filter((l) => estadoLinea(progreso, l.id, hoy) !== 'nueva').length;
   const diaHecho = progreso.dia === hoy;
   const atajos = [
-    { modo: 'dia', titulo: t.dia, detalle: diaHecho ? t.diaHecho : t.diaPendiente, cerrado: diaHecho },
-    { modo: 'libre', titulo: t.libre, detalle: t.libreDetalle, cerrado: false },
-    { modo: 'repaso', titulo: t.repaso, detalle: t.repasoDetalle(repasos), cerrado: repasos === 0 },
-    { modo: 'caballo', titulo: t.caballo.atajo, detalle: progreso.caballo.dia === hoy ? t.caballo.hecho(progreso.caballo.record) : t.caballo.pendiente, cerrado: false },
+    { modo: 'dia', titulo: t.dia, detalle: diaHecho ? t.diaHecho : t.diaPendiente, cerrado: diaHecho, toca: false },
+    { modo: 'libre', titulo: t.libre, detalle: t.libreDetalle, cerrado: false, toca: false },
+    { modo: 'repaso', titulo: t.repaso, detalle: t.repasoDetalle(repasos), cerrado: repasos === 0, toca: repasos > 0 },
+    { modo: 'caballo', titulo: t.caballo.atajo, detalle: progreso.caballo.dia === hoy ? t.caballo.hecho(progreso.caballo.record) : t.caballo.pendiente, cerrado: false, toca: false },
+    { modo: 'aperturas', titulo: t.aperturas.titulo, detalle: t.aperturas.detalle(sabidas, LINEAS.length, lineas), cerrado: false, toca: lineas > 0 },
   ] as const;
   return (
     <main className="camino">
@@ -60,7 +65,7 @@ export function Camino({ mundos, progreso, hoy, t, alContinuar, alAbrir }: Props
       </header>
       <ul className="atajos">
         {atajos.map((a) => (
-          <li key={a.modo}>
+          <li key={a.modo} className={a.toca ? 'pendiente' : undefined}>
             <button
               type="button"
               disabled={a.cerrado}

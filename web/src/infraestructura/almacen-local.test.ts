@@ -28,6 +28,7 @@ describe('almacén local', () => {
       sinLegendario: 9,
       racha: { dias: 3, ultimo: '2026-12-31', descansos: 2 },
       caballo: { dia: '2026-12-31', record: 12 },
+      aperturas: [{ id: 'e4-pastor', vuelta: 2, toca: '2027-01-07' }],
     };
     almacenLocal.guardar(p);
     expect(almacenLocal.leer()).toEqual(p);
