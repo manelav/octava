@@ -1,6 +1,6 @@
 ---
 tipo: funcionalidad
-estado: en-curso
+estado: en-revision
 fecha: 2026-12-27
 resumen: Tiradas con monedas, 38 tableros, fondos y piezas, botín de jefes, racha y minijuego del caballo
 responsable: Manel
@@ -33,14 +33,14 @@ Dar ganas de volver cada día, premiando practicar. Nada da ventaja ni se paga c
 
 ## Criterios de aceptación
 
-- [ ] CA1 · Dadas 100 monedas, cuando se tira, entonces cuesta 100 y sale un premio que no se tenía. Con menos, no se puede.
-- [ ] CA2 · Dada una tirada, cuando se ven las probabilidades, entonces son las que se usan, y suman 100 %.
-- [ ] CA3 · Dadas 9 tiradas sin raro, cuando se tira, entonces sale raro o mejor. Dadas 19 sin legendario, sale legendario.
-- [ ] CA4 · Dado un premio que se tiene, cuando se pone, entonces cambia el tablero, el fondo o las piezas, y se recuerda. Uno que no se tiene no se puede poner.
-- [ ] CA5 · Dado un jefe vencido, entonces su botín está en la colección; no sale en las tiradas.
-- [ ] CA6 · Dado un día de práctica, entonces la racha sube una vez. Los días saltados gastan descansos; si no hay bastantes, vuelve a 1.
-- [ ] CA7 · Dado el minijuego, cuando se acaban los 60 segundos, entonces paga 2 por captura, 40 como mucho, una vez al día, y guarda el récord.
-- [ ] CA8 · Dado cualquier aspecto, entonces los textos y las piezas se siguen viendo bien.
+- [x] CA1 · Dadas 100 monedas, cuando se tira, entonces cuesta 100 y sale un premio que no se tenía. Con menos, no se puede.
+- [x] CA2 · Dada una tirada, cuando se ven las probabilidades, entonces son las que se usan, y suman 100 %.
+- [x] CA3 · Dadas 9 tiradas sin raro, cuando se tira, entonces sale raro o mejor. Dadas 19 sin legendario, sale legendario.
+- [x] CA4 · Dado un premio que se tiene, cuando se pone, entonces cambia el tablero, el fondo o las piezas, y se recuerda. Uno que no se tiene no se puede poner.
+- [x] CA5 · Dado un jefe vencido, entonces su botín está en la colección; no sale en las tiradas.
+- [x] CA6 · Dado un día de práctica, entonces la racha sube una vez. Los días saltados gastan descansos; si no hay bastantes, vuelve a 1.
+- [x] CA7 · Dado el minijuego, cuando se acaban los 60 segundos, entonces paga 2 por captura, 40 como mucho, una vez al día, y guarda el récord.
+- [x] CA8 · Dado cualquier aspecto, entonces los textos y las piezas se siguen viendo bien.
 
 ## Plan
 
@@ -52,6 +52,10 @@ Dar ganas de volver cada día, premiando practicar. Nada da ventaja ni se paga c
 | CA4, CA8 | `cosmeticos.ts` con los colores, `aspecto.ts` y `PantallaColeccion` | contenido, ui |
 
 Datos: campos nuevos en el progreso guardado, con valor por defecto si faltan.
+
+## Colores
+
+Están en `web/src/contenido/cosmeticos.ts`. Una prueba mide el contraste de los 38: el texto sobre cada fondo, las dos casillas de cada tablero y los dos bandos de cada juego de piezas. Un color que no llegue no pasa.
 
 ## Fuera de alcance
 

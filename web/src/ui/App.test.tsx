@@ -1,8 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { AlmacenProgreso } from '../aplicacion/almacen';
 import type { Motor } from '../aplicacion/motor';
+import { COSMETICOS } from '../contenido/cosmeticos';
 import * as contenido from '../contenido/mundos';
 import { empezar, jugar, type Ejercicio } from '../dominio/ejercicio';
 import { problemaDelDia } from '../dominio/practica';
@@ -184,6 +185,7 @@ describe('duelo', () => {
     for (const j of ['e2e4', 'd2d4', 'd1h5']) await jugada(j);
     expect(await screen.findByText('Has vencido a Pau')).toBeInTheDocument();
     expect(screen.getByText('+200 monedas')).toBeInTheDocument();
+    expect(screen.getByText(/El huerto de Pau/)).toBeInTheDocument();
     expect(await screen.findByText('No hay errores graves en tus jugadas.')).toBeInTheDocument();
     expect(guardado()).toMatchObject({ jefesVencidos: [1], monedas: 200, partida: null });
     await tocar(/^Ver el camino$/);
@@ -339,6 +341,90 @@ describe('duelo', () => {
     for (const j of ['e2e4', 'd2d4', 'd1h5']) await jugada(j);
     expect(await screen.findByText('Has vencido a Rival 3')).toBeInTheDocument();
     expect(guardado().seguidas).toBe(3);
+  });
+});
+
+describe('colección', () => {
+  const variable = (v: string) => document.documentElement.style.getPropertyValue(v);
+
+  it('tirar cuesta 100, enseña el premio y se puede poner', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const guardado = abrir({ monedas: 150 });
+    await tocar(/^150 monedas/);
+    expect(screen.getByText('70 %')).toBeInTheDocument();
+    await tocar(/^Tirar por 100 monedas$/);
+    expect(screen.getByRole('heading', { name: 'Prado' })).toBeInTheDocument();
+    await tocar(/^Ponérmelo$/);
+    expect(guardado()).toMatchObject({ monedas: 50, cosmeticos: ['tablero-prado'], puestos: { tablero: 'tablero-prado' } });
+    expect(variable('--casilla-oscura')).toBe('#6f9a5a');
+    expect(boton(/^Tirar/)).toBeDisabled();
+    expect(screen.getByText('Te faltan 50 monedas para la próxima tirada.')).toBeInTheDocument();
+  });
+
+  it('lo que no se tiene está cerrado y dice cómo conseguirlo', async () => {
+    const guardado = abrir({ jefesVencidos: [1] });
+    await tocar(/^0 monedas/);
+    expect(boton(/^La verbena de Lola Vence a Lola$/)).toBeDisabled();
+    await tocar(/^El huerto de Pau/);
+    expect(guardado().puestos.tablero).toBe('botin-pau');
+    expect(boton(/^El huerto de Pau/)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('un aspecto guardado que no es suyo no se pone', () => {
+    abrir({ puestos: { tablero: 'tablero-dorado', fondo: 'no-existe', piezas: 'tablero-prado' } });
+    expect([variable('--casilla-oscura'), variable('--cielo'), variable('--negra')]).toEqual(['#7c8fc4', '#dce4f7', '#17213f']);
+  });
+
+  it('con todo ganado ya no se tira', async () => {
+    abrir({ monedas: 500, cosmeticos: COSMETICOS.map((c) => c.id) }, 'en');
+    await tocar(/^500 coins/);
+    expect(screen.getByText('You already have every prize from the draws.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Draw/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('racha', () => {
+  it('sube al resolver un problema', async () => {
+    abrir({ racha: { dias: 4, ultimo: '2026-12-30', descansos: 1 } });
+    expect(screen.getByText(/Racha: 4 días/)).toBeInTheDocument();
+    await tocar(/^Entrenar$/);
+    await resolver(primero);
+    await tocar(/Volver al camino/);
+    expect(screen.getByText(/Racha: 5 días/)).toBeInTheDocument();
+  });
+});
+
+describe('minijuego', () => {
+  it('acaba a los 60 segundos, paga una vez al día y guarda el récord', async () => {
+    const guardado = abrir();
+    await tocar(/^Minijuego/);
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(boton(/^Empezar$/));
+      const capturar = () => {
+        const cerca = screen.getAllByRole('button').filter((b) => b.classList.contains('posible'));
+        fireEvent.click(cerca.find((b) => (b.getAttribute('aria-label') ?? '').includes('peón')) ?? cerca[0] ?? document.body);
+      };
+      for (let i = 0; i < 200; i++) capturar();
+      const n = Number(/\d+/.exec(screen.getByRole('status').textContent)?.[0]);
+      act(() => {
+        vi.advanceTimersByTime(59_000);
+      });
+      expect(screen.getByRole('timer')).toHaveTextContent('1 s');
+      act(() => {
+        vi.advanceTimersByTime(1_500);
+      });
+      expect(n).toBeGreaterThan(0);
+      expect(guardado()).toMatchObject({ monedas: Math.min(40, n * 2), caballo: { dia: HOY, record: n } });
+      expect(screen.getByRole('status')).toHaveTextContent('¡Nuevo récord!');
+      fireEvent.click(boton(/^Otra ronda$/));
+      act(() => {
+        vi.advanceTimersByTime(61_000);
+      });
+      expect(guardado().monedas).toBe(Math.min(40, n * 2));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
